@@ -1,0 +1,133 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Bed Management{% endblock %}
+{% block role_label %}Hospital Staff{% endblock %}
+{% block pg_title %}Bed Management{% endblock %}
+{% block pg_sub %}{{ hosp.name }} — Update ICU and normal bed availability{% endblock %}
+{% block sidebar %}
+  <div class="sb-section">Hospital</div>
+  <a href="{% url 'hospital_dashboard' %}" class="nav-a {% block hn0 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+  <a href="{% url 'hosp_beds' %}"          class="nav-a {% block hn1 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><line x1="12" y1="4" x2="12" y2="10"/></svg>Bed Management</a>
+  <a href="{% url 'hosp_doctors' %}"       class="nav-a {% block hn2 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Doctors</a>
+  <a href="{% url 'hosp_patients' %}"      class="nav-a {% block hn3 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Patients</a>
+{% block hn1 %}active{% endblock %}{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.1rem">
+
+  <!-- ICU Beds card -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:1.1rem">
+      <span style="color:#93C5FD">🏥 ICU Beds</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem">
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Total ICU beds</div>
+        <input type="number" id="icu-total" value="{{ hosp.icu_beds_total }}" min="0"
+          style="width:100%;padding:10px 12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:9px;font-size:20px;font-weight:700;color:#93C5FD;outline:none;font-family:'Space Grotesk',sans-serif">
+      </div>255
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Available now</div>
+        <input type="number" id="icu-avail" value="{{ hosp.icu_beds_available }}" min="0"
+          style="width:100%;padding:10px 12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:9px;font-size:20px;font-weight:700;color:#34D399;outline:none;font-family:'Space Grotesk',sans-serif">
+      </div>
+    </div>
+    {% if hosp.icu_beds_total %}
+    <div style="margin-bottom:.9rem">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px">
+        <span>Occupancy</span>
+        <span>{% widthratio hosp.icu_beds_available hosp.icu_beds_total 100 %}% free</span>
+      </div>
+      <div class="pbar"><div style="height:100%;border-radius:3px;background:#3B82F6;width:{% widthratio hosp.icu_beds_available hosp.icu_beds_total 100 %}%"></div></div>
+    </div>
+    {% endif %}
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:1rem">
+      {% for i in hosp.icu_beds_total|get_range %}
+      <div title="ICU Bed {{ forloop.counter }}" style="width:28px;height:28px;border-radius:7px;background:{% if forloop.counter <= hosp.icu_beds_available %}rgba(59,130,246,.2){% else %}rgba(239,68,68,.15){% endif %};border:1px solid {% if forloop.counter <= hosp.icu_beds_available %}rgba(59,130,246,.4){% else %}rgba(239,68,68,.3){% endif %};display:flex;align-items:center;justify-content:center;font-size:11px;cursor:default">🛏</div>
+      {% endfor %}
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="adjustBed('icu',-1)">− Occupied</button>
+      <button class="btn btn-green btn-sm" onclick="adjustBed('icu',1)">+ Freed</button>
+      <button class="btn btn-primary btn-sm" onclick="saveBeds()">Save</button>
+    </div>
+  </div>
+
+  <!-- Normal Beds card -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:1.1rem">
+      <span style="color:#34D399">🛏 Normal Beds</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem">
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Total normal beds</div>
+        <input type="number" id="norm-total" value="{{ hosp.normal_beds_total }}" min="0"
+          style="width:100%;padding:10px 12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:9px;font-size:20px;font-weight:700;color:#93C5FD;outline:none;font-family:'Space Grotesk',sans-serif">
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Available now</div>
+        <input type="number" id="norm-avail" value="{{ hosp.normal_beds_available }}" min="0"
+          style="width:100%;padding:10px 12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:9px;font-size:20px;font-weight:700;color:#34D399;outline:none;font-family:'Space Grotesk',sans-serif">
+      </div>
+    </div>
+    {% if hosp.normal_beds_total %}
+    <div style="margin-bottom:.9rem">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px">
+        <span>Occupancy</span>
+        <span>{% widthratio hosp.normal_beds_available hosp.normal_beds_total 100 %}% free</span>
+      </div>
+      <div class="pbar"><div style="height:100%;border-radius:3px;background:#10B981;width:{% widthratio hosp.normal_beds_available hosp.normal_beds_total 100 %}%"></div></div>
+    </div>
+    {% endif %}
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:1rem">
+      {% for i in hosp.normal_beds_total|get_range %}
+      <div title="Bed {{ forloop.counter }}" style="width:28px;height:28px;border-radius:7px;background:{% if forloop.counter <= hosp.normal_beds_available %}rgba(16,185,129,.18){% else %}rgba(239,68,68,.12){% endif %};border:1px solid {% if forloop.counter <= hosp.normal_beds_available %}rgba(16,185,129,.35){% else %}rgba(239,68,68,.25){% endif %};display:flex;align-items:center;justify-content:center;font-size:11px">🛏</div>
+      {% endfor %}
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="adjustBed('norm',-1)">− Occupied</button>
+      <button class="btn btn-green btn-sm" onclick="adjustBed('norm',1)">+ Freed</button>
+      <button class="btn btn-primary btn-sm" onclick="saveBeds()">Save</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Summary -->
+<div class="card">
+  <div class="card-title" style="margin-bottom:1rem">Bed summary</div>
+  <div class="metrics" style="margin-bottom:0">
+    <div class="metric m-blue"><div class="m-label">ICU available</div><div class="m-val" id="s-icu-a">{{ hosp.icu_beds_available }}</div><div class="m-sub">of {{ hosp.icu_beds_total }}</div></div>
+    <div class="metric m-green"><div class="m-label">Normal available</div><div class="m-val" id="s-norm-a">{{ hosp.normal_beds_available }}</div><div class="m-sub">of {{ hosp.normal_beds_total }}</div></div>
+    <div class="metric m-green"><div class="m-label">Total available</div><div class="m-val" id="s-total">{{ hosp.beds_available }}</div><div class="m-sub">beds free</div></div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const HOSP_ID = {{ hosp.pk }};
+function adjustBed(type, delta){
+  const avId = type==='icu'?'icu-avail':'norm-avail';
+  const totId = type==='icu'?'icu-total':'norm-total';
+  const av  = document.getElementById(avId);
+  const tot = parseInt(document.getElementById(totId).value)||0;
+  const newV = Math.max(0, Math.min(tot, parseInt(av.value)+delta));
+  av.value = newV;
+}
+async function saveBeds(){
+  const d=await post('/api/hosp/beds/',{
+    hospital_id: HOSP_ID,
+    icu_beds_total:    parseInt(document.getElementById('icu-total').value)||0,
+    icu_beds_available:parseInt(document.getElementById('icu-avail').value)||0,
+    normal_beds_total:    parseInt(document.getElementById('norm-total').value)||0,
+    normal_beds_available:parseInt(document.getElementById('norm-avail').value)||0,
+  });
+  if(d.ok){
+    showToast('Beds updated successfully','ok');
+    document.getElementById('s-icu-a').textContent=d.icu_beds_available;
+    document.getElementById('s-norm-a').textContent=d.normal_beds_available;
+    document.getElementById('s-total').textContent=d.total_available;
+    setTimeout(()=>location.reload(),1500);
+  } else showToast(d.error||'Error','err');
+}
+</script>
+{% endblock %}

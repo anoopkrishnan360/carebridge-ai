@@ -1,0 +1,54 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareBridge AI — {% block title %}{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem}
+.auth-wrap{width:100%;max-width:440px}
+.auth-logo{text-align:center;margin-bottom:2rem}
+.auth-logo-icon{width:56px;height:56px;background:#E53935;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;box-shadow:0 8px 32px rgba(229,57,53,.4)}
+.auth-logo-icon svg{width:28px;height:28px;fill:#fff}
+.auth-logo-title{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:#fff}
+.auth-logo-sub{font-size:13px;color:rgba(255,255,255,.5);margin-top:4px}
+.auth-card{background:rgba(255,255,255,.07);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:2rem}
+.auth-title{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;color:#fff;margin-bottom:.25rem}
+.auth-sub{font-size:13px;color:rgba(255,255,255,.5);margin-bottom:1.75rem}
+.field{margin-bottom:1.1rem}
+.field label{display:block;font-size:13px;font-weight:500;color:rgba(255,255,255,.7);margin-bottom:6px}
+.field input{width:100%;padding:11px 14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;color:#fff;outline:none;transition:border .15s}
+.field input::placeholder{color:rgba(255,255,255,.3)}
+.field input:focus{border-color:rgba(229,57,53,.7);background:rgba(255,255,255,.12)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn-auth{width:100%;padding:12px;background:#E53935;color:#fff;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:all .15s;margin-top:.5rem}
+.btn-auth:hover{background:#B71C1C}
+.btn-auth:active{transform:scale(.98)}
+.auth-link{text-align:center;margin-top:1.25rem;font-size:13px;color:rgba(255,255,255,.5)}
+.auth-link a{color:#EF9A9A;text-decoration:none;font-weight:500}
+.auth-link a:hover{color:#fff}
+.role-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1.5rem}
+.role-tab{padding:10px;border:1px solid rgba(255,255,255,.15);border-radius:10px;text-align:center;cursor:pointer;transition:all .15s}
+.role-tab .rt-icon{font-size:22px;margin-bottom:4px}
+.role-tab .rt-label{font-size:13px;font-weight:500;color:rgba(255,255,255,.6)}
+.role-tab.active{border-color:#E53935;background:rgba(229,57,53,.15)}
+.role-tab.active .rt-label{color:#fff}
+.msg-error{background:rgba(229,57,53,.2);border:1px solid rgba(229,57,53,.4);border-radius:8px;padding:10px 14px;font-size:13px;color:#EF9A9A;margin-bottom:1rem}
+</style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-logo">
+    <div class="auth-logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+    </div>
+    <div class="auth-logo-title">CareBridge AI</div>
+    <div class="auth-logo-sub">Emergency Response Coordination System</div>
+  </div>
+  {% block auth_content %}{% endblock %}
+</div>
+</body>
+</html>

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Patient — Submit Emergency{% endblock %}
+{% block nav_patient %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+.field{margin-bottom:1.1rem}
+.field label{display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:9px 12px;border:1px solid #D1D5DB;border-radius:8px;font-family:var(--font-body);font-size:14px;color:#111827;background:#fff;outline:none;transition:border .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(229,57,53,.08)}
+.field textarea{height:88px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:8px;font-family:var(--font-body);font-size:14px;font-weight:500;cursor:pointer;border:none;transition:all .15s;width:100%}
+.btn-primary{background:var(--red);color:#fff}
+.btn-primary:hover{background:var(--red-dark)}
+.btn-primary:active{transform:scale(.98)}
+.btn-outline{background:transparent;border:1px solid #D1D5DB;color:#374151;margin-top:10px}
+.btn-outline:hover{background:var(--gray-50)}
+.step{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid #F3F4F6}
+.step:last-child{border-bottom:none}
+.step-num{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;transition:all .3s;font-family:var(--font-head)}
+.step-num.wait{background:#F3F4F6;color:#9CA3AF}
+.step-num.go{background:#DBEAFE;color:#2563EB}
+.step-num.done{background:#D1FAE5;color:#065F46}
+.step-title{font-size:14px;font-weight:500;color:#111827}
+.step-sub{font-size:13px;color:#6B7280;margin-top:2px}
+.result-panel{display:none;background:#fff;border:1px solid #A7F3D0;border-radius:12px;padding:1.5rem;box-shadow:var(--shadow-md);margin-top:1.25rem}
+.result-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:12px}
+.result-title{font-family:var(--font-head);font-size:16px;font-weight:700;color:#065F46}
+.result-caseid{font-size:13px;color:#6B7280;margin-top:2px}
+.eta-circle{width:72px;height:72px;border-radius:50%;border:2px solid var(--red);display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FFEBEE}
+.eta-num{font-size:22px;font-weight:700;font-family:var(--font-head);color:#B71C1C;line-height:1}
+.eta-unit{font-size:11px;color:#B71C1C}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.result-item{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:8px;padding:12px}
+.result-item-label{font-size:11px;color:#6B7280;font-weight:500;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.result-item-val{font-size:14px;font-weight:500;color:#111827}
+.explain-box{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:1rem;font-size:13px;color:#1E40AF;line-height:1.7}
+.explain-label{font-weight:600;margin-bottom:4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+#processing-box{display:none;margin-bottom:1.25rem}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-title">Submit emergency request</div>
+<div class="page-subtitle">Patient agent collects your details and triggers coordinated AI response</div>
+
+<div class="card">
+  <div class="card-title">Patient &amp; emergency details</div>
+  <div class="row2">
+    <div class="field"><label>Patient name</label><input type="text" id="p-name" placeholder="Full name"></div>
+    <div class="field"><label>Phone number</label><input type="text" id="p-phone" placeholder="+91 XXXXX XXXXX"></div>
+  </div>
+  <div class="field"><label>Location / address</label><input type="text" id="p-loc" placeholder="Street, area, city"></div>
+  <div class="field"><label>Symptoms — describe clearly</label><textarea id="p-symptoms" placeholder="e.g. Severe chest pain, difficulty breathing, sweating..."></textarea></div>
+  <div class="field">
+    <label>Self-reported severity</label>
+    <select id="p-sev">
+      <option value="">-- Let AI decide --</option>
+      <option>High</option><option>Medium</option><option>Low</option>
+    </select>
+  </div>
+  <button class="btn btn-primary" onclick="submitEmergency()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.37 18a19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.9-8.37A2 2 0 0 1 3.44 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6 6l.77-.77a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 17l-.08-.08z"/></svg>
+    Dispatch emergency request
+  </button>
+</div>
+
+<div id="processing-box">
+  <div class="card">
+    <div class="card-title">AI agents processing request...</div>
+    <div class="step"><div class="step-num wait" id="s1">1</div><div><div class="step-title">Patient agent</div><div class="step-sub" id="s1t">Collecting emergency details</div></div></div>
+    <div class="step"><div class="step-num wait" id="s2">2</div><div><div class="step-title">AI severity engine</div><div class="step-sub" id="s2t">Analysing symptoms...</div></div></div>
+    <div class="step"><div class="step-num wait" id="s3">3</div><div><div class="step-title">Ambulance agent</div><div class="step-sub" id="s3t">Locating nearest available unit</div></div></div>
+    <div class="step"><div class="step-num wait" id="s4">4</div><div><div class="step-title">Hospital agent</div><div class="step-sub" id="s4t">Checking bed &amp; facility availability</div></div></div>
+    <div class="step"><div class="step-num wait" id="s5">5</div><div><div class="step-title">Decision explainer</div><div class="step-sub" id="s5t">Generating AI explanation</div></div></div>
+  </div>
+</div>
+
+<div class="result-panel" id="result-panel">
+  <div class="result-header">
+    <div>
+      <div class="result-title">Emergency dispatched successfully</div>
+      <div class="result-caseid">Case ID: <strong id="r-caseid"></strong></div>
+    </div>
+    <div class="eta-circle"><div class="eta-num" id="r-eta">--</div><div class="eta-unit">min ETA</div></div>
+  </div>
+  <div class="result-grid">
+    <div class="result-item"><div class="result-item-label">AI severity</div><div class="result-item-val" id="r-sev">--</div></div>
+    <div class="result-item"><div class="result-item-label">Priority rank</div><div class="result-item-val" id="r-pri">--</div></div>
+    <div class="result-item"><div class="result-item-label">Assigned ambulance</div><div class="result-item-val" id="r-amb">--</div></div>
+    <div class="result-item"><div class="result-item-label">Allocated hospital</div><div class="result-item-val" id="r-hosp">--</div></div>
+  </div>
+  <div class="explain-box">
+    <div class="explain-label">AI decision explanation</div>
+    <div id="r-explain"></div>
+  </div>
+</div>
+
+<script>
+const CSRF = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+
+function setStep(n, state, text) {
+  const icon = document.getElementById('s' + n);
+  const sub  = document.getElementById('s' + n + 't');
+  icon.className = 'step-num ' + state;
+  icon.textContent = state === 'done' ? '✓' : n;
+  if (text) sub.textContent = text;
+}
+
+async function submitEmergency() {
+  const name     = document.getElementById('p-name').value.trim();
+  const phone    = document.getElementById('p-phone').value.trim();
+  const location = document.getElementById('p-loc').value.trim();
+  const symptoms = document.getElementById('p-symptoms').value.trim();
+
+  if (!name || !location || !symptoms) {
+    alert('Please fill in name, location, and symptoms.');
+    return;
+  }
+
+  document.getElementById('processing-box').style.display = 'block';
+  document.getElementById('result-panel').style.display = 'none';
+
+  for (let i = 1; i <= 5; i++) { setStep(i, 'wait', null); }
+
+  setStep(1, 'done', 'Request captured — ' + name + ', ' + location);
+  setStep(2, 'go', 'Sending to AI severity engine...');
+
+  try {
+    const res = await fetch("{% url 'api_emergency' %}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ name, phone, location, symptoms })
+    });
+
+    setTimeout(() => { setStep(2, 'done', 'Severity analysed'); setStep(3, 'go', 'Assigning ambulance...'); }, 700);
+    setTimeout(() => { setStep(3, 'done', 'Ambulance assigned'); setStep(4, 'go', 'Allocating hospital...'); }, 1400);
+    setTimeout(() => { setStep(4, 'done', 'Hospital allocated'); setStep(5, 'go', 'Generating explanation...'); }, 2100);
+
+    const data = await res.json();
+
+    setTimeout(() => {
+      setStep(5, 'done', 'Decision explanation ready');
+      document.getElementById('r-caseid').textContent  = data.case_id;
+      document.getElementById('r-eta').textContent     = data.ambulance.eta ?? '--';
+      document.getElementById('r-sev').textContent     = data.severity;
+      document.getElementById('r-pri').textContent     = data.priority;
+      document.getElementById('r-amb').textContent     = data.ambulance.id ? data.ambulance.id + ' — ' + data.ambulance.driver : 'None available';
+      document.getElementById('r-hosp').textContent    = data.hospital.name ?? 'None available';
+      document.getElementById('r-explain').textContent = data.explanation;
+      document.getElementById('result-panel').style.display = 'block';
+    }, 2800);
+
+  } catch (err) {
+    alert('Error submitting request: ' + err.message);
+  }
+}
+</script>
+{% endblock %}

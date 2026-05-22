@@ -1,0 +1,196 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Patient Home{% endblock %}
+{% block user_role %}Patient{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+{% block page_sub %}Welcome back, {{ request.user.username }} — your emergency history{% endblock %}
+
+{% block sidebar_nav %}
+<div class="sidebar-section">Patient</div>
+<a href="{% url 'patient_home' %}" class="nav-item active">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+  Dashboard
+</a>
+<a href="{% url 'patient_request' %}" class="nav-item">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.44 2 2 0 0 1 3.44 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6 6l.77-.77a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 17l-.08-.08z"/></svg>
+  Request Emergency
+</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="metrics">
+
+  <div class="metric metric-red">
+    <div class="metric-label">Total requests</div>
+    <div class="metric-val">{{ my_cases|length }}</div>
+    <div class="metric-sub">All time</div>
+  </div>
+
+  <div class="metric metric-amber">
+    <div class="metric-label">Active cases</div>
+    <div class="metric-val">{{ active_cases }}</div>
+    <div class="metric-sub">En route / queued</div>
+  </div>
+
+  <div class="metric metric-green">
+    <div class="metric-label">Resolved</div>
+    <div class="metric-val">{{ resolved_cases }}</div>
+    <div class="metric-sub">Completed</div>
+  </div>
+
+</div>
+
+<div class="card">
+  <div class="card-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    My emergency requests
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+        <th>Case ID</th>
+        <th>Symptoms</th>
+        <th>Severity</th>
+        <th>Ambulance</th>
+        <th>Hospital</th>
+        <th>Status</th>
+        <th>Date</th>
+        <th>Details</th>
+        </tr>
+        </thead>
+      <tbody>
+        {% for e in my_cases %}
+ 
+        <tr>
+          <td><strong style="color:#fff">{{ e.case_id }}</strong></td>
+          <td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ e.symptoms|truncatechars:40 }}</td>
+          <td>
+            {% if e.severity == 'High' %}<span class="badge badge-high">High</span>
+            {% elif e.severity == 'Medium' %}<span class="badge badge-med">Medium</span>
+            {% else %}<span class="badge badge-low">Low</span>{% endif %}
+          </td>
+          <td>{{ e.ambulance.unit_id|default:"—" }}</td>
+          <td>{{ e.hospital.name|default:"—" }}</td>
+          <td>
+            {% if e.status == 'en_route' %}<span class="badge badge-ok">En route</span>
+            {% elif e.status == 'queued' %}<span class="badge badge-busy">Queued</span>
+            {% else %}<span class="badge badge-gray">{{ e.get_status_display }}</span>{% endif %}
+          </td>
+          <td style="font-size:12px;color:rgba(255,255,255,.3)">
+    {{ e.created_at|date:"d M, H:i" }}
+</td>
+
+<td>
+
+<button
+data-hospital="{{ e.hospital.name|default:'—' }}"
+data-doctor="{{ e.doctor_name|default:'Not Assigned' }}"
+data-bed="{{ e.bed_number|default:'Not Assigned' }}"
+data-condition="{{ e.condition_notes|default:'Stable' }}"
+data-status="{{ e.status }}"
+onclick="showDetails(this)"
+
+style="
+background:#E53935;
+color:white;
+border:none;
+padding:8px 12px;
+border-radius:8px;
+cursor:pointer;
+"
+>
+Check Details
+</button>
+
+</td>
+
+</tr>
+
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;color:rgba(255,255,255,.2);padding:2.5rem">No emergency requests yet. <a href="{% url 'patient_request' %}" style="color:#EF9A9A;text-decoration:none">Request one →</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<a href="{% url 'patient_request' %}" style="display:inline-flex;align-items:center;gap:8px;background:#E53935;color:#fff;padding:12px 24px;border-radius:9px;text-decoration:none;font-weight:500;font-size:14px">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  New emergency request
+</a>
+<!-- DETAILS MODAL -->
+
+  <div id="detailsModal" style="
+  display:none;
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.7);
+  z-index:999;
+  justify-content:center;
+  align-items:center;
+  ">
+
+  <div style="
+  background:#1e1e2f;
+  padding:30px;
+  border-radius:20px;
+  width:420px;
+  color:white;
+  position:relative;
+  ">
+
+    <h2 style="margin-bottom:20px;">
+      Patient Details
+    </h2>
+
+    <p><b>Hospital:</b> <span id="d_hospital"></span></p>
+
+    <p><b>Doctor:</b> <span id="d_doctor"></span></p>
+
+    <p><b>Bed:</b> <span id="d_bed"></span></p>
+
+    <p><b>Condition:</b> <span id="d_condition"></span></p>
+
+    <p><b>Status:</b> <span id="d_status"></span></p>
+
+    <button onclick="closeModal()" style="
+    margin-top:20px;
+    background:red;
+    color:white;
+    border:none;
+    padding:10px 20px;
+    border-radius:10px;
+    cursor:pointer;
+    ">
+      Close
+    </button>
+
+  </div>
+
+</div>
+
+<script>
+
+function showDetails(btn) {
+    document.getElementById("detailsModal").style.display = "flex";
+
+    /*document.getElementById("d_patient").innerText = btn.dataset.patient;*/
+    document.getElementById("d_hospital").innerText = btn.dataset.hospital;
+    document.getElementById("d_doctor").innerText = btn.dataset.doctor;
+    document.getElementById("d_bed").innerText = btn.dataset.bed;
+    document.getElementById("d_condition").innerText = btn.dataset.condition;
+    document.getElementById("d_status").innerText = btn.dataset.status;
+}
+
+function closeModal(){
+
+  document.getElementById("detailsModal").style.display = "none";
+
+}
+
+</script>
+{% endblock %}

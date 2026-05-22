@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block content %}
+<div class="page-title">Admin dashboard</div>
+<div class="page-subtitle">Monitor all emergency requests and system health in real time</div>
+
+<div class="metrics">
+  <div class="metric"><div class="metric-label">Active emergencies</div><div class="metric-val">{{ active_count }}</div><div class="metric-sub">Live cases</div></div>
+  <div class="metric"><div class="metric-label">Ambulances deployed</div><div class="metric-val">{{ assigned_ambs }} / {{ total_ambs }}</div><div class="metric-sub">{{ total_ambs|add:"-1"|add:assigned_ambs }} available</div></div>
+  <div class="metric"><div class="metric-label">Hospital beds free</div><div class="metric-val">{{ total_beds }}</div><div class="metric-sub">Across all hospitals</div></div>
+  <div class="metric"><div class="metric-label">Total requests</div><div class="metric-val">{{ emergencies|length }}</div><div class="metric-sub">All time</div></div>
+</div>
+
+<div class="card">
+  <div class="card-title">Live emergency requests</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Case ID</th><th>Patient</th><th>Severity</th>
+          <th>Ambulance</th><th>Hospital</th><th>Status</th><th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in emergencies %}
+        <tr>
+          <td><strong>{{ e.case_id }}</strong></td>
+          <td>{{ e.patient_name }}</td>
+          <td>
+            {% if e.severity == 'High' %}<span class="badge badge-high">High</span>
+            {% elif e.severity == 'Medium' %}<span class="badge badge-med">Medium</span>
+            {% else %}<span class="badge badge-low">Low</span>{% endif %}
+          </td>
+          <td>{{ e.ambulance.unit_id|default:"—" }}</td>
+          <td>{{ e.hospital.name|default:"—" }}</td>
+          <td>
+            {% if e.status == 'en_route' %}<span class="badge badge-ok">En route</span>
+            {% elif e.status == 'queued' %}<span class="badge badge-busy">Queued</span>
+            {% elif e.status == 'arrived' %}<span class="badge badge-info">Arrived</span>
+            {% else %}<span class="badge badge-gray">{{ e.get_status_display }}</span>{% endif %}
+          </td>
+          <td style="font-size:12px;color:#6B7280">{{ e.created_at|date:"d M, H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" style="text-align:center;color:#9CA3AF;padding:2rem">No emergency requests yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">System status</div>
+  <div class="srow"><div class="sdot sdot-green"></div><div class="srow-name">Patient agent</div><div class="srow-status">Operational</div></div>
+  <div class="srow"><div class="sdot sdot-green"></div><div class="srow-name">Ambulance agent</div><div class="srow-status">Operational</div></div>
+  <div class="srow"><div class="sdot sdot-green"></div><div class="srow-name">Hospital agent</div><div class="srow-status">Operational</div></div>
+  <div class="srow"><div class="sdot sdot-green"></div><div class="srow-name">AI severity engine</div><div class="srow-status">Operational</div></div>
+  <div class="srow"><div class="sdot sdot-amber"></div><div class="srow-name">Decision explainer</div><div class="srow-status">Warming up</div></div>
+</div>
+{% endblock %}

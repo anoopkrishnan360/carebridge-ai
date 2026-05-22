@@ -1,0 +1,52 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Users{% endblock %}
+{% block role_label %}Administrator{% endblock %}
+{% block pg_title %}Registered Users{% endblock %}
+{% block pg_sub %}All patients and administrators on the platform{% endblock %}
+{% block sidebar %}
+  <div class="sb-section">Admin Panel</div>
+  <a href="{% url 'admin_home' %}"      class="nav-a {% block n0 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+  <a href="{% url 'admin_cases' %}"     class="nav-a {% block n1 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Emergency Cases</a>
+  <a href="{% url 'admin_ambulance' %}" class="nav-a {% block n2 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="8" width="22" height="10" rx="2"/></svg>Ambulances</a>
+  <a href="{% url 'admin_hospital' %}"  class="nav-a {% block n3 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Hospitals</a>
+  <a href="{% url 'admin_users' %}"     class="nav-a active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Users</a>
+  <a href="{% url 'admin_ai' %}"        class="nav-a {% block n5 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>AI Engine</a>
+{% block n4 %}active{% endblock %}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-title" style="margin-bottom:1rem">All users ({{ users|length }})</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Phone</th><th>Address</th><th>Joined</th><th>Active</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:9px">
+              <div style="width:28px;height:28px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0">{{ u.username|first|upper }}</div>
+              <div>
+                <div style="color:#fff;font-weight:500">{{ u.username }}</div>
+                {% if u.get_full_name %}<div style="font-size:11px;color:var(--muted)">{{ u.get_full_name }}</div>{% endif %}
+              </div>
+            </div>
+          </td>
+          <td>{{ u.email|default:"—" }}</td>
+          <td>
+            {% if u.is_staff or u.is_superuser %}<span class="b b-info">Admin</span>
+            {% elif u.profile.role == 'admin' %}<span class="b b-info">Admin</span>
+            {% else %}<span class="b b-gray">Patient</span>{% endif %}
+          </td>
+          <td>{% if u.profile %}{{ u.profile.phone|default:"—" }}{% else %}—{% endif %}</td>
+          <td>{% if u.profile %}{{ u.profile.address|truncatechars:25|default:"—" }}{% else %}—{% endif %}</td>
+          <td style="font-size:12px;color:var(--muted)">{{ u.date_joined|date:"d M Y" }}</td>
+          <td>{% if u.is_active %}<span class="b b-ok">Active</span>{% else %}<span class="b b-high">Inactive</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">No users yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

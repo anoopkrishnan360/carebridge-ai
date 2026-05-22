@@ -1,0 +1,217 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Patients{% endblock %}
+{% block role_label %}Hospital Staff{% endblock %}
+{% block pg_title %}Patient Management{% endblock %}
+{% block pg_sub %}{{ hosp.name }} — Admit, track, and discharge patients{% endblock %}
+{% block sidebar %}
+  <div class="sb-section">Hospital</div>
+  <a href="{% url 'hospital_dashboard' %}" class="nav-a {% block hn0 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+  <a href="{% url 'hosp_beds' %}"          class="nav-a {% block hn1 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/></svg>Bed Management</a>
+  <a href="{% url 'hosp_doctors' %}"       class="nav-a {% block hn2 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Doctors</a>
+  <a href="{% url 'hosp_patients' %}"      class="nav-a {% block hn3 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Patients</a>
+{% block hn3 %}active{% endblock %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.pt-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.1rem;margin-bottom:.75rem;transition:border-color .2s}
+.pt-card:hover{border-color:rgba(255,255,255,.15)}
+.pt-card.st-admitted{border-left:4px solid #F59E0B}
+.pt-card.st-treatment{border-left:4px solid #3B82F6}
+.pt-card.st-observation{border-left:4px solid #8B5CF6}
+.pt-card.st-discharged{border-left:4px solid #10B981;opacity:.6}
+.status-flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:.75rem}
+.sf-step{padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:500;border:1px solid;cursor:pointer;transition:all .15s}
+.sf-step.current{opacity:1}
+.sf-step.inactive{opacity:.35}
+.tab-row{display:flex;gap:6px;margin-bottom:1.1rem;flex-wrap:wrap}
+.tab-btn{padding:7px 16px;border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .15s;font-family:'DM Sans',sans-serif}
+.tab-btn.active{background:rgba(229,57,53,.12);color:#FCA5A5;border-color:rgba(229,57,53,.25)}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="metrics">
+  <div class="metric m-red"><div class="m-label">Active patients</div><div class="m-val">{{ active }}</div></div>
+  <div class="metric m-green"><div class="m-label">Discharged</div><div class="m-val">{{ discharged }}</div></div>
+  <div class="metric"><div class="m-label">Total</div><div class="m-val">{{ patients.count }}</div></div>
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:1.1rem">
+  <div class="tab-row" style="margin-bottom:0">
+    <button class="tab-btn active" onclick="filterPt('all',this)">All</button>
+    <button class="tab-btn" onclick="filterPt('admitted',this)">🟡 Admitted</button>
+    <button class="tab-btn" onclick="filterPt('treatment_started',this)">🔵 Treatment</button>
+    <button class="tab-btn" onclick="filterPt('under_observation',this)">🟣 Observation</button>
+    <button class="tab-btn" onclick="filterPt('discharged',this)">🟢 Discharged</button>
+  </div>
+  <button class="btn btn-primary" onclick="openModal('admit-modal')">+ Admit patient</button>
+</div>
+
+<div id="pt-list">
+{% for p in patients %}
+<div class="pt-card st-{{ p.status }}" data-status="{{ p.status }}" id="pt-{{ p.pk }}">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px">
+    <div style="flex:1;min-width:200px">
+      <div style="font-size:15px;font-weight:600;color:#fff">{{ p.patient_name }}
+        {% if p.age %}<span style="font-size:12px;color:var(--muted);font-weight:400"> · {{ p.age }}y</span>{% endif %}
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:3px">
+        {% if p.phone %}📞 {{ p.phone }} · {% endif %}
+        {% if p.ward == 'icu' %}<span style="color:#93C5FD">ICU</span>{% elif p.ward == 'emergency' %}<span style="color:#FCA5A5">Emergency</span>{% else %}General Ward{% endif %}
+        {% if p.assigned_doctor %} · Dr. {{ p.assigned_doctor.name }}{% endif %}
+      </div>
+      {% if p.symptoms %}<div style="font-size:12px;color:rgba(255,255,255,.4);margin-top:4px;font-style:italic">{{ p.symptoms|truncatechars:80 }}</div>{% endif %}
+      {% if p.diagnosis %}<div style="font-size:12px;color:#93C5FD;margin-top:4px">Dx: {{ p.diagnosis }}</div>{% endif %}
+      {% if p.notes %}<div style="font-size:12px;color:rgba(255,255,255,.35);margin-top:3px">Notes: {{ p.notes|truncatechars:60 }}</div>{% endif %}
+    </div>
+    <div style="text-align:right">
+      <div>
+        {% if p.status == 'admitted' %}<span class="b b-busy">Admitted</span>
+        {% elif p.status == 'treatment_started' %}<span class="b b-info">Treatment Started</span>
+        {% elif p.status == 'under_observation' %}<span class="b" style="background:rgba(139,92,246,.12);color:#C4B5FD;border:1px solid rgba(139,92,246,.2)">Under Observation</span>
+        {% else %}<span class="b b-ok">Discharged</span>{% endif %}
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">{{ p.admitted_at|date:"d M Y, H:i" }}</div>
+      {% if p.discharged_at %}<div style="font-size:11px;color:#34D399;margin-top:2px">Discharged: {{ p.discharged_at|date:"d M, H:i" }}</div>{% endif %}
+    </div>
+  </div>
+
+  <!-- Status flow actions -->
+  {% if p.status != 'discharged' %}
+  <div class="status-flow">
+    <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em">Update status:</span>
+    {% if p.status == 'admitted' %}
+      <button class="btn btn-amber btn-sm" onclick="updatePt({{ p.pk }},'treatment_started')">▶ Start Treatment</button>
+      <button class="btn btn-ghost btn-sm" onclick="openUpdateModal({{ p.pk }},'{{ p.diagnosis }}','{{ p.notes }}')">Add notes</button>
+    {% elif p.status == 'treatment_started' %}
+      <button class="btn btn-ghost btn-sm" style="background:rgba(139,92,246,.12);color:#C4B5FD;border:1px solid rgba(139,92,246,.2)" onclick="updatePt({{ p.pk }},'under_observation')">👁 Under Observation</button>
+      <button class="btn btn-ghost btn-sm" onclick="openUpdateModal({{ p.pk }},'{{ p.diagnosis }}','{{ p.notes }}')">Add diagnosis</button>
+    {% elif p.status == 'under_observation' %}
+      <button class="btn btn-ghost btn-sm" onclick="openUpdateModal({{ p.pk }},'{{ p.diagnosis }}','{{ p.notes }}')">Update notes</button>
+    {% endif %}
+    <button class="btn btn-green btn-sm" onclick="confirmDischarge({{ p.pk }}, '{{ p.patient_name }}')">✓ Discharge</button>
+  </div>
+  {% endif %}
+</div>
+{% empty %}
+<div class="card" style="text-align:center;padding:3rem;color:var(--muted)">
+  No patients admitted yet.<br>
+  <button class="btn btn-primary" style="margin-top:1rem" onclick="openModal('admit-modal')">+ Admit first patient</button>
+</div>
+{% endfor %}
+</div>
+
+<!-- Admit Patient Modal -->
+<div class="modal-bg" id="admit-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('admit-modal')">✕</button>
+    <div class="modal-title">Admit patient</div>
+    <div class="modal-sub">Register a new patient at {{ hosp.name }}</div>
+    <div class="row2">
+      <div class="field"><label>Patient name *</label><input type="text" id="pt-name" placeholder="Full name"></div>
+      <div class="field"><label>Phone</label><input type="text" id="pt-phone" placeholder="+91 XXXXX XXXXX"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Age</label><input type="number" id="pt-age" placeholder="Age" min="0"></div>
+      <div class="field"><label>Ward</label>
+        <select id="pt-ward">
+          <option value="general">General Ward</option>
+          <option value="icu">ICU</option>
+          <option value="emergency">Emergency</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Symptoms</label><textarea id="pt-symptoms" placeholder="Describe symptoms..."></textarea></div>
+    <div class="field"><label>Assign doctor</label>
+      <select id="pt-doctor">
+        <option value="">-- Assign later --</option>
+        {% for d in doctors %}
+        <option value="{{ d.pk }}" {% if d.status != 'available' %}disabled{% endif %}>
+          Dr. {{ d.name }} — {{ d.get_specialization_display }}{% if d.status == 'busy' %} (busy){% elif d.status == 'off_duty' %} (off){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field"><label>Emergency case ID (optional)</label><input type="text" id="pt-caseid" placeholder="e.g. #CB-0001"></div>
+    <div class="field"><label>Notes</label><textarea id="pt-notes" placeholder="Any additional notes..."></textarea></div>
+    <button class="btn btn-primary" style="margin-top:.5rem" onclick="admitPatient()">Admit patient</button>
+  </div>
+</div>
+
+<!-- Update Notes/Diagnosis Modal -->
+<div class="modal-bg" id="update-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('update-modal')">✕</button>
+    <div class="modal-title">Update patient record</div>
+    <input type="hidden" id="upd-pk">
+    <div class="field"><label>Diagnosis</label><textarea id="upd-diag" placeholder="Enter diagnosis..."></textarea></div>
+    <div class="field"><label>Notes</label><textarea id="upd-notes" placeholder="Treatment notes..."></textarea></div>
+    <button class="btn btn-primary" onclick="saveUpdate()">Save</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const HOSP_ID={{ hosp.pk }};
+
+function filterPt(val,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.pt-card').forEach(c=>{
+    c.style.display=(val==='all'||c.dataset.status===val)?'':'none';
+  });
+}
+
+async function admitPatient(){
+  const name=document.getElementById('pt-name').value.trim();
+  if(!name){showToast('Patient name required','err');return;}
+  const body={
+    hospital_id:HOSP_ID,
+    patient_name:name,
+    phone:document.getElementById('pt-phone').value,
+    age:document.getElementById('pt-age').value||null,
+    ward:document.getElementById('pt-ward').value,
+    symptoms:document.getElementById('pt-symptoms').value,
+    notes:document.getElementById('pt-notes').value,
+  };
+  const docId=document.getElementById('pt-doctor').value;
+  if(docId) body.doctor_id=parseInt(docId);
+  const caseId=document.getElementById('pt-caseid').value.trim();
+  if(caseId) body.emergency_request_id=caseId;
+  const d=await post('/api/hosp/admit/',body);
+  if(d.ok){showToast(d.patient_name+' admitted successfully','ok');setTimeout(()=>location.reload(),1200);}
+  else showToast(d.error||'Error','err');
+}
+
+async function updatePt(id,status){
+  const labels={treatment_started:'Treatment started',under_observation:'Moved to observation',discharged:'Patient discharged'};
+  const d=await post(`/api/hosp/patient/${id}/`,{status});
+  if(d.ok){showToast(labels[status]||d.status,'ok');setTimeout(()=>location.reload(),1200);}
+  else showToast(d.error||'Error','err');
+}
+
+function confirmDischarge(id,name){
+  if(confirm('Discharge '+name+'? This will free their bed and doctor.')){
+    updatePt(id,'discharged');
+  }
+}
+
+function openUpdateModal(id,diag,notes){
+  document.getElementById('upd-pk').value=id;
+  document.getElementById('upd-diag').value=diag;
+  document.getElementById('upd-notes').value=notes;
+  openModal('update-modal');
+}
+
+async function saveUpdate(){
+  const pk=document.getElementById('upd-pk').value;
+  const d=await post(`/api/hosp/patient/${pk}/`,{
+    diagnosis:document.getElementById('upd-diag').value,
+    notes:document.getElementById('upd-notes').value,
+  });
+  if(d.ok){showToast('Record updated','ok');closeModal('update-modal');setTimeout(()=>location.reload(),1200);}
+  else showToast(d.error||'Error','err');
+}
+</script>
+{% endblock %}

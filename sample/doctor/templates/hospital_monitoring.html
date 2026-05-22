@@ -1,0 +1,49 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Monitoring{% endblock %}
+{% block page_title %}Emergency Monitoring{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <div class="card-title">
+        Live Emergency Cases
+    </div>
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Case</th>
+                <th>Patient</th>
+                <th>Status</th>
+                <th>Severity</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for e in emergencies %}
+
+            <tr>
+
+                <td>{{ e.case_id }}</td>
+
+                <td>{{ e.patient_name }}</td>
+
+                <td>{{ e.status }}</td>
+
+                <td>{{ e.severity }}</td>
+
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Doctors{% endblock %}
+{% block role_label %}Hospital Staff{% endblock %}
+{% block pg_title %}Doctor Management{% endblock %}
+{% block pg_sub %}{{ hosp.name }} — Manage doctors and availability{% endblock %}
+{% block sidebar %}
+  <div class="sb-section">Hospital</div>
+  <a href="{% url 'hospital_dashboard' %}" class="nav-a {% block hn0 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+  <a href="{% url 'hosp_beds' %}"          class="nav-a {% block hn1 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><line x1="12" y1="4" x2="12" y2="10"/></svg>Bed Management</a>
+  <a href="{% url 'hosp_doctors' %}"       class="nav-a {% block hn2 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Doctors</a>
+  <a href="{% url 'hosp_patients' %}"      class="nav-a {% block hn3 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Patients</a>
+{% block hn2 %}active{% endblock %}{% endblock %}
+
+{% block content %}
+<div class="metrics">
+  <div class="metric m-green"><div class="m-label">Available</div><div class="m-val">{{ available }}</div><div class="m-sub">Ready for patients</div></div>
+  <div class="metric m-amber"><div class="m-label">Busy</div><div class="m-val">{{ busy }}</div><div class="m-sub">In treatment</div></div>
+  <div class="metric"><div class="m-label">Off duty</div><div class="m-val">{{ off_duty }}</div></div>
+  <div class="metric"><div class="m-label">Total doctors</div><div class="m-val">{{ doctors.count }}</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div class="card-title">All doctors</div>
+    <button class="btn btn-primary btn-sm" onclick="openModal('add-doc-modal')">+ Add doctor</button>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.9rem">
+    {% for d in doctors %}
+    <div style="background:{% if d.status == 'available' %}rgba(16,185,129,.06){% elif d.status == 'busy' %}rgba(245,158,11,.06){% else %}rgba(255,255,255,.03){% endif %};border:1px solid {% if d.status == 'available' %}rgba(16,185,129,.18){% elif d.status == 'busy' %}rgba(245,158,11,.18){% else %}var(--border){% endif %};border-radius:12px;padding:1.1rem">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.6rem">
+        <div>
+          <div style="font-size:14px;font-weight:600;color:#fff">Dr. {{ d.name }}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">{{ d.get_specialization_display }}</div>
+          {% if d.phone %}<div style="font-size:11px;color:var(--muted);margin-top:2px">📞 {{ d.phone }}</div>{% endif %}
+        </div>
+        <div>
+          {% if d.status == 'available' %}<span class="b b-ok">Available</span>
+          {% elif d.status == 'busy' %}<span class="b b-busy">Busy</span>
+          {% else %}<span class="b b-gray">Off duty</span>{% endif %}
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        {% if d.status != 'available' %}<button class="btn btn-green btn-sm" onclick="setDocStatus({{ d.pk }},'available')">Set Available</button>{% endif %}
+        {% if d.status != 'busy' %}<button class="btn btn-amber btn-sm" onclick="setDocStatus({{ d.pk }},'busy')">Set Busy</button>{% endif %}
+        {% if d.status != 'off_duty' %}<button class="btn btn-ghost btn-sm" onclick="setDocStatus({{ d.pk }},'off_duty')">Off Duty</button>{% endif %}
+        <button class="btn btn-ghost btn-sm" onclick="editDoc({{ d.pk }},'{{ d.name }}','{{ d.specialization }}','{{ d.phone }}','{{ d.status }}')">Edit</button>
+      </div>
+    </div>
+    {% empty %}
+    <div style="grid-column:1/-1;text-align:center;padding:2.5rem;color:var(--muted)">No doctors added. Click "+ Add doctor" to start.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Add Doctor Modal -->
+<div class="modal-bg" id="add-doc-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('add-doc-modal')">✕</button>
+    <div class="modal-title">Add doctor</div>
+    <div class="modal-sub">Add a doctor to {{ hosp.name }}</div>
+    <div class="field"><label>Full name</label><input type="text" id="new-doc-name" placeholder="Dr. Full Name"></div>
+    <div class="field"><label>Specialization</label>
+      <select id="new-doc-spec">
+        <option value="general">General Medicine</option>
+        <option value="cardiology">Cardiology</option>
+        <option value="neurology">Neurology</option>
+        <option value="trauma">Trauma / Surgery</option>
+        <option value="emergency">Emergency Medicine</option>
+        <option value="pediatrics">Pediatrics</option>
+        <option value="orthopedics">Orthopedics</option>
+        <option value="icu">ICU / Critical Care</option>
+      </select>
+    </div>
+    <div class="field"><label>Phone</label><input type="text" id="new-doc-phone" placeholder="+91 XXXXX XXXXX"></div>
+    <div class="field"><label>Status</label>
+      <select id="new-doc-status">
+        <option value="available">Available</option>
+        <option value="busy">Busy</option>
+        <option value="off_duty">Off Duty</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" style="margin-top:.5rem" onclick="addDoctor()">Add doctor</button>
+  </div>
+</div>
+
+<!-- Edit Doctor Modal -->
+<div class="modal-bg" id="edit-doc-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('edit-doc-modal')">✕</button>
+    <div class="modal-title">Edit doctor</div>
+    <input type="hidden" id="edit-doc-pk">
+    <div class="field"><label>Full name</label><input type="text" id="edit-doc-name"></div>
+    <div class="field"><label>Specialization</label>
+      <select id="edit-doc-spec">
+        <option value="general">General Medicine</option>
+        <option value="cardiology">Cardiology</option>
+        <option value="neurology">Neurology</option>
+        <option value="trauma">Trauma / Surgery</option>
+        <option value="emergency">Emergency Medicine</option>
+        <option value="pediatrics">Pediatrics</option>
+        <option value="orthopedics">Orthopedics</option>
+        <option value="icu">ICU / Critical Care</option>
+      </select>
+    </div>
+    <div class="field"><label>Phone</label><input type="text" id="edit-doc-phone"></div>
+    <div class="field"><label>Status</label>
+      <select id="edit-doc-status">
+        <option value="available">Available</option>
+        <option value="busy">Busy</option>
+        <option value="off_duty">Off Duty</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" style="margin-top:.5rem" onclick="saveEditDoc()">Save changes</button>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const HOSP_ID={{ hosp.pk }};
+async function addDoctor(){
+  const d=await post('/api/hosp/add-doctor/',{
+    hospital_id:HOSP_ID,
+    name:document.getElementById('new-doc-name').value,
+    specialization:document.getElementById('new-doc-spec').value,
+    phone:document.getElementById('new-doc-phone').value,
+    status:document.getElementById('new-doc-status').value,
+  });
+  if(d.ok){showToast('Dr. '+d.name+' added','ok');setTimeout(()=>location.reload(),1200);}
+  else showToast(d.error||'Error','err');
+}
+async function setDocStatus(pk,status){
+  const d=await post(`/api/hosp/doctor/${pk}/`,{status});
+  if(d.ok){showToast('Status updated: '+d.status,'ok');setTimeout(()=>location.reload(),1000);}
+  else showToast(d.error||'Error','err');
+}
+function editDoc(pk,name,spec,phone,status){
+  document.getElementById('edit-doc-pk').value=pk;
+  document.getElementById('edit-doc-name').value=name;
+  document.getElementById('edit-doc-spec').value=spec;
+  document.getElementById('edit-doc-phone').value=phone;
+  document.getElementById('edit-doc-status').value=status;
+  openModal('edit-doc-modal');
+}
+async function saveEditDoc(){
+  const pk=document.getElementById('edit-doc-pk').value;
+  const d=await post(`/api/hosp/doctor/${pk}/`,{
+    name:document.getElementById('edit-doc-name').value,
+    specialization:document.getElementById('edit-doc-spec').value,
+    phone:document.getElementById('edit-doc-phone').value,
+    status:document.getElementById('edit-doc-status').value,
+  });
+  if(d.ok){showToast('Doctor updated','ok');setTimeout(()=>location.reload(),1200);}
+  else showToast(d.error||'Error','err');
+}
+</script>
+{% endblock %}

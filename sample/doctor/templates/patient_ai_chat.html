@@ -1,0 +1,156 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}AI Chat{% endblock %}
+{% block user_role %}Patient{% endblock %}
+{% block page_title %}CareBridge AI Assistant{% endblock %}
+{% block page_sub %}Ask health and emergency related questions{% endblock %}
+
+{% block content %}
+
+<div style="
+max-width:700px;
+margin:auto;
+background:#1e1e2f;
+padding:25px;
+border-radius:20px;
+box-shadow:0 0 20px rgba(0,0,0,0.3);
+">
+
+    <h2 style="
+    color:white;
+    margin-bottom:20px;
+    ">
+    AI Health Assistant
+    </h2>
+
+    <div id="chatBox" style="
+    height:400px;
+    overflow-y:auto;
+    background:#111827;
+    padding:20px;
+    border-radius:15px;
+    margin-bottom:20px;
+    color:white;
+    ">
+
+        <div style="
+        background:#E53935;
+        padding:12px;
+        border-radius:12px;
+        width:fit-content;
+        margin-bottom:15px;
+        ">
+        Hello 👋 Ask me health related questions.
+        </div>
+
+    </div>
+
+    <div style="
+    display:flex;
+    gap:10px;
+    ">
+
+        <input
+        type="text"
+        id="msg"
+        placeholder="Type your question..."
+        style="
+        flex:1;
+        padding:14px;
+        border:none;
+        border-radius:12px;
+        outline:none;
+        background:#2d3748;
+        color:white;
+        font-size:15px;
+        "
+        >
+
+        <button
+        onclick="sendMessage()"
+        style="
+        background:#E53935;
+        color:white;
+        border:none;
+        padding:14px 24px;
+        border-radius:12px;
+        cursor:pointer;
+        font-weight:bold;
+        "
+        >
+        Send
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+async function sendMessage() {
+
+    let msgInput = document.getElementById("msg");
+
+    let message = msgInput.value;
+
+    if(message.trim() == "") return;
+
+    let chatBox = document.getElementById("chatBox");
+
+    chatBox.innerHTML += `
+        <div style="
+        text-align:right;
+        margin-bottom:15px;
+        ">
+            <div style="
+            display:inline-block;
+            background:#2563eb;
+            padding:12px;
+            border-radius:12px;
+            color:white;
+            ">
+            ${message}
+            </div>
+        </div>
+    `;
+
+    msgInput.value = "";
+
+    let response = await fetch("/chatbot/", {
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+            message:message
+        })
+
+    });
+
+    let data = await response.json();
+
+    chatBox.innerHTML += `
+        <div style="
+        margin-bottom:15px;
+        ">
+            <div style="
+            display:inline-block;
+            background:#E53935;
+            padding:12px;
+            border-radius:12px;
+            color:white;
+            ">
+            ${data.reply}
+            </div>
+        </div>
+    `;
+
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+</script>
+
+{% endblock %}

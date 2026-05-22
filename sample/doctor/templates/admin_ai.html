@@ -1,0 +1,82 @@
+{% extends "base_dashboard.html" %}
+{% block title %}AI Engine{% endblock %}
+{% block role_label %}Administrator{% endblock %}
+{% block pg_title %}AI Engine{% endblock %}
+{% block pg_sub %}Severity prediction · Priority ranking · Auto-assignment · Explainability{% endblock %}
+{% block sidebar %}
+  <div class="sb-section">Admin Panel</div>
+  <a href="{% url 'admin_home' %}"      class="nav-a {% block n0 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+  <a href="{% url 'admin_cases' %}"     class="nav-a {% block n1 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Emergency Cases</a>
+  <a href="{% url 'admin_ambulance' %}" class="nav-a {% block n2 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="8" width="22" height="10" rx="2"/></svg>Ambulances</a>
+  <a href="{% url 'admin_hospital' %}"  class="nav-a {% block n3 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Hospitals</a>
+  <a href="{% url 'admin_users' %}"     class="nav-a {% block n4 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Users</a>
+  <a href="{% url 'admin_ai' %}"        class="nav-a active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>AI Engine</a>
+{% block n5 %}active{% endblock %}{% endblock %}
+
+{% block content %}
+<div class="metrics">
+  <div class="metric"><div class="m-label">Total processed</div><div class="m-val">{{ total }}</div></div>
+  <div class="metric m-red"><div class="m-label">High (P1)</div><div class="m-val">{{ high }}</div></div>
+  <div class="metric m-amber"><div class="m-label">Medium (P2)</div><div class="m-val">{{ medium }}</div></div>
+  <div class="metric m-green"><div class="m-label">Low (P3)</div><div class="m-val">{{ low }}</div></div>
+  <div class="metric m-blue"><div class="m-label">AI assigned</div><div class="m-val">{{ ai_assigned }}</div></div>
+  <div class="metric"><div class="m-label">Admin assigned</div><div class="m-val">{{ admin_assigned }}</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div class="card-title">🤖 AI Auto-Assignment</div>
+    <button class="btn btn-purple" onclick="aiAutoAssign()">Run AI Auto-Assign now</button>
+  </div>
+  <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:1rem">
+    The AI auto-assignment engine processes all unassigned queued cases and assigns them using severity-based priority ordering — <strong style="color:#FCA5A5">High (P1)</strong> first, then <strong style="color:#FCD34D">Medium (P2)</strong>, then <strong style="color:#34D399">Low (P3)</strong>. It selects the nearest available ambulance (lowest ETA) and the most suitable hospital (ICU+Trauma for High, ICU for Medium, any bed for Low). Use this when you're offline or during high-volume surges.
+  </p>
+  <div id="ai-result" style="display:none"></div>
+</div>
+
+<div class="card">
+  <div class="card-title" style="margin-bottom:1rem">Severity prediction logic (ai.py)</div>
+  <div style="background:#07071A;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:1.25rem;font-family:monospace;font-size:13px;color:#E2E8F0;line-height:1.9;overflow-x:auto">
+    <span style="color:#6EE7B7">def</span> <span style="color:#93C5FD">predict_severity</span>(symptoms):<br>
+    &nbsp;&nbsp;s = symptoms.<span style="color:#FCA5A5">lower</span>()<br>
+    &nbsp;&nbsp;high_kw = [<span style="color:#FDE68A">'chest pain'</span>, <span style="color:#FDE68A">'cardiac'</span>, <span style="color:#FDE68A">'stroke'</span>, <span style="color:#FDE68A">'unconscious'</span>, <span style="color:#FDE68A">'radiating'</span>, ...]<br>
+    &nbsp;&nbsp;med_kw  = [<span style="color:#FDE68A">'breathing'</span>, <span style="color:#FDE68A">'fracture'</span>, <span style="color:#FDE68A">'vomiting'</span>, <span style="color:#FDE68A">'fever'</span>, ...]<br>
+    &nbsp;&nbsp;<span style="color:#6EE7B7">for</span> k <span style="color:#6EE7B7">in</span> high_kw: <span style="color:#6EE7B7">if</span> k <span style="color:#6EE7B7">in</span> s: <span style="color:#6EE7B7">return</span> <span style="color:#FDE68A">'High'</span><br>
+    &nbsp;&nbsp;<span style="color:#6EE7B7">for</span> k <span style="color:#6EE7B7">in</span> med_kw:  <span style="color:#6EE7B7">if</span> k <span style="color:#6EE7B7">in</span> s: <span style="color:#6EE7B7">return</span> <span style="color:#FDE68A">'Medium'</span><br>
+    &nbsp;&nbsp;<span style="color:#6EE7B7">return</span> <span style="color:#FDE68A">'Low'</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title" style="margin-bottom:1rem">Priority ranking & hospital selection</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Priority</th><th>Severity</th><th>Response target</th><th>Ambulance selection</th><th>Hospital requirement</th></tr></thead>
+      <tbody>
+        <tr><td><span class="b b-high">P1 — Immediate</span></td><td>High</td><td>&lt; 5 min</td><td>Lowest ETA available</td><td>ICU + Trauma unit first</td></tr>
+        <tr><td><span class="b b-med">P2 — Urgent</span></td><td>Medium</td><td>&lt; 15 min</td><td>Lowest ETA available</td><td>ICU first</td></tr>
+        <tr><td><span class="b b-low">P3 — Standard</span></td><td>Low</td><td>&lt; 30 min</td><td>Lowest ETA available</td><td>Any hospital with beds</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function aiAutoAssign(){
+  showToast('AI processing cases by priority...','ok');
+  const d=await post("{% url 'api_ai_auto_assign' %}",{});
+  const box=document.getElementById('ai-result');
+  if(d.ok){
+    showToast(`AI assigned ${d.assigned} case(s)`,'ok');
+    if(d.results && d.results.length){
+      box.style.display='block';
+      box.innerHTML='<div style="font-size:13px;font-weight:600;color:#C4B5FD;margin-bottom:.75rem">Assignment results:</div>'+
+        d.results.map(r=>`<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:.75rem;margin-bottom:.5rem;font-size:12px;color:var(--muted)">
+          <strong style="color:#fff">${r.case_id}</strong> (${r.severity}) — Amb: <span style="color:#34D399">${r.ambulance||'none'}</span> → Hosp: <span style="color:#93C5FD">${r.hospital||'none'}</span>
+        </div>`).join('');
+    } else { box.style.display='block'; box.innerHTML='<div style="font-size:13px;color:var(--muted)">No unassigned cases found.</div>'; }
+  } else showToast(d.error||'Error','err');
+}
+</script>
+{% endblock %}

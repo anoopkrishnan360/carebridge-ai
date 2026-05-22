@@ -1,0 +1,110 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block role_label %}Administrator{% endblock %}
+{% block pg_title %}Admin Dashboard{% endblock %}
+{% block pg_sub %}Live overview — click any card to take action{% endblock %}
+{% block sidebar %}
+  <div class="sb-section">Admin Panel</div>
+  <a href="{% url 'admin_home' %}"      class="nav-a active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+  <a href="{% url 'admin_cases' %}"     class="nav-a {% block n1 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Emergency Cases</a>
+  <a href="{% url 'admin_ambulance' %}" class="nav-a {% block n2 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="8" width="22" height="10" rx="2"/><path d="M9 8V5M15 8V5M12 12v4M10 14h4"/></svg>Ambulances</a>
+  <a href="{% url 'admin_hospital' %}"  class="nav-a {% block n3 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>Hospitals</a>
+  <a href="{% url 'admin_users' %}"     class="nav-a {% block n4 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Users</a>
+  <a href="{% url 'admin_ai' %}"        class="nav-a {% block n5 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>AI Engine</a>
+{% block n0 %}active{% endblock %}{% endblock %}
+{% block content %}
+<div class="metrics">
+  <div class="metric m-red"><div class="m-label">Active emergencies</div><div class="m-val">{{ active_count }}</div><div class="m-sub">Queued + En route</div></div>
+  <div class="metric m-amber"><div class="m-label">Unassigned cases</div><div class="m-val">{{ unassigned_count }}</div><div class="m-sub">Need ambulance</div></div>
+  <div class="metric m-green"><div class="m-label">Hospital beds free</div><div class="m-val">{{ total_beds }}</div><div class="m-sub">All hospitals</div></div>
+  <div class="metric m-blue"><div class="m-label">Ambulances deployed</div><div class="m-val">{{ assigned_ambs }}/{{ total_ambs }}</div><div class="m-sub">{{ total_ambs|add:"-"|add:assigned_ambs }} available</div></div>
+  <div class="metric"><div class="m-label">Registered users</div><div class="m-val">{{ total_users }}</div><div class="m-sub">Patients</div></div>
+  <div class="metric m-red"><div class="m-label">Critical (P1)</div><div class="m-val">{{ high_count }}</div><div class="m-sub">High severity active</div></div>
+</div>
+
+{% if unassigned_count > 0 %}
+<div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+  <div>
+    <div style="font-weight:600;color:#FCA5A5;font-size:14px">⚠ {{ unassigned_count }} case{{ unassigned_count|pluralize }} waiting for ambulance assignment</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.4);margin-top:2px">Use AI Auto-Assign or go to Emergency Cases to assign manually</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a href="{% url 'admin_cases' %}" class="btn btn-ghost btn-sm">View cases</a>
+    <button class="btn btn-purple btn-sm" onclick="aiAutoAssign()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>
+      AI Auto-Assign All
+    </button>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-head">
+    <div class="card-title">Recent emergency requests (priority order)</div>
+    <a href="{% url 'admin_cases' %}" class="btn btn-ghost btn-sm">Manage all →</a>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Case ID</th><th>Patient</th><th>Severity</th><th>Ambulance</th><th>Hospital</th><th>Assigned by</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for e in emergencies|slice:":10" %}
+        <tr class="{% if e.severity == 'High' %}p-high{% elif e.severity == 'Medium' %}p-med{% else %}p-low{% endif %}">
+          <td><strong style="color:#fff">{{ e.case_id }}</strong></td>
+          <td>{{ e.patient_name }}<div style="font-size:11px;color:var(--muted)">{{ e.location|truncatechars:25 }}</div></td>
+          <td>{% if e.severity == 'High' %}<span class="b b-high">High</span>{% elif e.severity == 'Medium' %}<span class="b b-med">Medium</span>{% else %}<span class="b b-low">Low</span>{% endif %}</td>
+          <td>{{ e.ambulance.unit_id|default:"—" }}</td>
+          <td>{{ e.hospital.name|default:"—" }}</td>
+          <td>{% if e.assigned_by == 'ai' %}<span class="b b-ai">AI</span>{% elif e.assigned_by == 'admin' %}<span class="b b-info">Admin</span>{% else %}<span class="b b-gray">Pending</span>{% endif %}</td>
+          <td>{% if e.status == 'en_route' %}<span class="b b-ok">En Route</span>{% elif e.status == 'queued' %}<span class="b b-busy">Queued</span>{% elif e.status == 'assigned' %}<span class="b b-info">Assigned</span>{% elif e.status == 'arrived' %}<span class="b b-blue" style="background:rgba(59,130,246,.12);color:#93C5FD;border:1px solid rgba(59,130,246,.2)">Arrived</span>{% else %}<span class="b b-gray">Resolved</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--muted)">No emergency requests yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:.9rem">System agents</div>
+    <div class="srow"><div class="sdot sdot-g"></div><div class="srow-name">Patient agent</div><div class="srow-v">Operational</div></div>
+    <div class="srow"><div class="sdot sdot-g"></div><div class="srow-name">Ambulance agent</div><div class="srow-v">Operational</div></div>
+    <div class="srow"><div class="sdot sdot-g"></div><div class="srow-name">Hospital agent</div><div class="srow-v">Operational</div></div>
+    <div class="srow"><div class="sdot sdot-g"></div><div class="srow-name">AI severity engine</div><div class="srow-v">Operational</div></div>
+    <div class="srow"><div class="sdot sdot-a"></div><div class="srow-name">AI auto-assign</div><div class="srow-v">Standby</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title" style="margin-bottom:.9rem">Quick actions</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-purple" onclick="aiAutoAssign()" style="justify-content:flex-start">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>
+        AI Auto-Assign all pending cases
+      </button>
+      <a href="{% url 'admin_cases' %}" class="btn btn-ghost" style="justify-content:flex-start">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Manage emergency cases
+      </a>
+      <a href="{% url 'admin_ambulance' %}" class="btn btn-ghost" style="justify-content:flex-start">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="8" width="22" height="10" rx="2"/></svg>
+        Add / manage ambulances
+      </a>
+      <a href="{% url 'admin_hospital' %}" class="btn btn-ghost" style="justify-content:flex-start">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Add / manage hospitals
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function aiAutoAssign(){
+  showToast('AI is assigning cases by priority...','ok');
+  const d=await post("{% url 'api_ai_auto_assign' %}",{});
+  if(d.ok) showToast(`AI assigned ${d.assigned} case(s) successfully`,'ok');
+  else showToast(d.error||'Error','err');
+  setTimeout(()=>location.reload(),1800);
+}
+</script>
+{% endblock %}

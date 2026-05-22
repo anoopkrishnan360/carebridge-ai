@@ -1,0 +1,212 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Hospitals{% endblock %}
+{% block role_label %}Administrator{% endblock %}
+{% block pg_title %}Hospital Network{% endblock %}
+{% block pg_sub %}Add hospitals, manage bed capacity and create hospital logins{% endblock %}
+{% block sidebar %}
+  <div class="sb-section">Admin Panel</div>
+  <a href="{% url 'admin_home' %}"      class="nav-a {% block n0 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+  <a href="{% url 'admin_cases' %}"     class="nav-a {% block n1 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Emergency Cases</a>
+  <a href="{% url 'admin_ambulance' %}" class="nav-a {% block n2 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="8" width="22" height="10" rx="2"/></svg>Ambulances</a>
+  <a href="{% url 'admin_hospital' %}"  class="nav-a active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Hospitals</a>
+  <a href="{% url 'admin_users' %}"     class="nav-a {% block n4 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Users</a>
+  <a href="{% url 'admin_ai' %}"        class="nav-a {% block n5 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>AI Engine</a>
+{% block n3 %}active{% endblock %}{% endblock %}
+
+{% block content %}
+<div class="metrics">
+  <div class="metric m-green"><div class="m-label">Total beds free</div><div class="m-val">{{ total_beds }}</div></div>
+  <div class="metric m-blue"><div class="m-label">Hospitals with ICU</div><div class="m-val">{{ icu_count }}/{{ total }}</div></div>
+  <div class="metric m-red"><div class="m-label">With Trauma unit</div><div class="m-val">{{ trauma_count }}/{{ total }}</div></div>
+  <div class="metric"><div class="m-label">Total hospitals</div><div class="m-val">{{ total }}</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div class="card-title">Hospital capacity management</div>
+    <button class="btn btn-primary btn-sm" onclick="openModal('add-hosp-modal')">+ Add hospital</button>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Hospital</th>
+          <th>Location</th>
+          <th>Beds free</th>
+          <th>ICU</th>
+          <th>Trauma</th>
+          <th>Status</th>
+          <th>Edit</th>
+          <th>Hospital Login</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in hospitals %}
+        <tr>
+          <td><strong style="color:#fff">{{ h.name }}</strong></td>
+          <td>{{ h.location }}</td>
+          <td>
+            <input type="number" value="{{ h.beds_available }}" min="0"
+              style="width:60px;padding:4px 6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:#fff;font-size:13px;outline:none;font-family:'DM Sans',sans-serif"
+              onchange="updateBeds({{ h.pk }}, this.value)">
+          </td>
+          <td>{% if h.has_icu %}<span class="b b-info">ICU</span>{% else %}<span class="b b-gray">No</span>{% endif %}</td>
+          <td>{% if h.has_trauma %}<span class="b b-high">Trauma</span>{% else %}<span class="b b-gray">No</span>{% endif %}</td>
+          <td>{% if h.beds_available > 0 %}<span class="b b-ok">Available</span>{% else %}<span class="b b-high">Full</span>{% endif %}</td>
+          <td>
+            <button class="btn btn-ghost btn-sm"
+              onclick="editHosp({{ h.pk }},'{{ h.name }}','{{ h.location }}',{{ h.beds_available }},{{ h.has_icu|lower }},{{ h.has_trauma|lower }})">
+              Edit
+            </button>
+          </td>
+          <td>
+            <!-- ✅ Create hospital staff login for this hospital -->
+            <button class="btn btn-primary btn-sm"
+              onclick="openCreateLogin({{ h.pk }},'{{ h.name }}')">
+              + Create Login
+            </button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--muted)">No hospitals. Click "Add hospital" above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Add Hospital Modal ─────────────────────────────────────────────────── -->
+<div class="modal-bg" id="add-hosp-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('add-hosp-modal')">✕</button>
+    <div class="modal-title">Add new hospital</div>
+    <div class="modal-sub">Enter hospital details</div>
+    <div class="field"><label>Hospital name</label><input type="text" id="new-hosp-name" placeholder="e.g. City General Hospital"></div>
+    <div class="field"><label>Location</label><input type="text" id="new-hosp-loc" placeholder="Area, city"></div>
+    <div class="field"><label>Beds available</label><input type="number" id="new-hosp-beds" placeholder="10" value="10" min="0"></div>
+    <div class="check-row"><input type="checkbox" id="new-hosp-icu"><label for="new-hosp-icu">Has ICU</label></div>
+    <div class="check-row"><input type="checkbox" id="new-hosp-trauma"><label for="new-hosp-trauma">Has Trauma unit</label></div>
+    <button class="btn btn-primary" style="margin-top:.75rem" onclick="addHospital()">Add hospital</button>
+  </div>
+</div>
+
+<!-- ── Edit Hospital Modal ────────────────────────────────────────────────── -->
+<div class="modal-bg" id="edit-hosp-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('edit-hosp-modal')">✕</button>
+    <div class="modal-title">Edit hospital</div>
+    <input type="hidden" id="edit-hosp-pk">
+    <div class="field"><label>Name</label><input type="text" id="edit-hosp-name"></div>
+    <div class="field"><label>Location</label><input type="text" id="edit-hosp-loc"></div>
+    <div class="field"><label>Beds available</label><input type="number" id="edit-hosp-beds" min="0"></div>
+    <div class="check-row"><input type="checkbox" id="edit-hosp-icu"><label for="edit-hosp-icu">Has ICU</label></div>
+    <div class="check-row"><input type="checkbox" id="edit-hosp-trauma"><label for="edit-hosp-trauma">Has Trauma unit</label></div>
+    <button class="btn btn-primary" style="margin-top:.75rem" onclick="saveEditHosp()">Save changes</button>
+  </div>
+</div>
+
+<!-- ── Create Hospital Login Modal ───────────────────────────────────────── -->
+<div class="modal-bg" id="create-login-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('create-login-modal')">✕</button>
+    <div class="modal-title">Create hospital login</div>
+    <div class="modal-sub" id="login-modal-hosp-name" style="color:var(--accent);font-weight:600"></div>
+    <input type="hidden" id="login-hosp-pk">
+    <div class="field"><label>Username</label><input type="text" id="login-username" placeholder="e.g. cityhospital_staff"></div>
+    <div class="field"><label>Password</label><input type="password" id="login-password" placeholder="Min 8 characters"></div>
+    <div class="field"><label>Email (optional)</label><input type="email" id="login-email" placeholder="staff@hospital.com"></div>
+    <div class="field"><label>Phone (optional)</label><input type="text" id="login-phone" placeholder="9876543210"></div>
+    <div id="login-modal-msg" style="display:none;padding:.5rem .75rem;border-radius:6px;font-size:13px;margin-top:.5rem"></div>
+    <button class="btn btn-primary" style="margin-top:.75rem" onclick="submitCreateLogin()">Create login</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── Hospital CRUD ─────────────────────────────────────────────────────── */
+async function addHospital(){
+  const d=await post("{% url 'api_add_hospital' %}",{
+    name:document.getElementById('new-hosp-name').value,
+    location:document.getElementById('new-hosp-loc').value,
+    beds_available:parseInt(document.getElementById('new-hosp-beds').value)||0,
+    has_icu:document.getElementById('new-hosp-icu').checked,
+    has_trauma:document.getElementById('new-hosp-trauma').checked,
+  });
+  if(d.ok){showToast(d.name+' added','ok');setTimeout(()=>location.reload(),1200);}
+  else showToast(d.error||'Error','err');
+}
+
+function editHosp(pk,name,loc,beds,icu,trauma){
+  document.getElementById('edit-hosp-pk').value=pk;
+  document.getElementById('edit-hosp-name').value=name;
+  document.getElementById('edit-hosp-loc').value=loc;
+  document.getElementById('edit-hosp-beds').value=beds;
+  document.getElementById('edit-hosp-icu').checked=icu;
+  document.getElementById('edit-hosp-trauma').checked=trauma;
+  openModal('edit-hosp-modal');
+}
+
+async function saveEditHosp(){
+  const pk=document.getElementById('edit-hosp-pk').value;
+  const d=await post(`/api/update-hospital/${pk}/`,{
+    name:document.getElementById('edit-hosp-name').value,
+    location:document.getElementById('edit-hosp-loc').value,
+    beds_available:parseInt(document.getElementById('edit-hosp-beds').value)||0,
+    has_icu:document.getElementById('edit-hosp-icu').checked,
+    has_trauma:document.getElementById('edit-hosp-trauma').checked,
+  });
+  if(d.ok){showToast('Hospital updated','ok');setTimeout(()=>location.reload(),1200);}
+  else showToast(d.error||'Error','err');
+}
+
+async function updateBeds(pk,val){
+  const d=await post(`/api/update-hospital/${pk}/`,{beds_available:parseInt(val)||0});
+  if(d.ok) showToast('Beds updated','ok');
+  else showToast(d.error||'Error','err');
+}
+
+/* ── Create hospital login ─────────────────────────────────────────────── */
+function openCreateLogin(pk, name){
+  document.getElementById('login-hosp-pk').value = pk;
+  document.getElementById('login-modal-hosp-name').innerText = '🏥 ' + name;
+  document.getElementById('login-username').value = '';
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-email').value    = '';
+  document.getElementById('login-phone').value    = '';
+  const msg = document.getElementById('login-modal-msg');
+  msg.style.display = 'none';
+  msg.innerText = '';
+  openModal('create-login-modal');
+}
+
+async function submitCreateLogin(){
+  const msg = document.getElementById('login-modal-msg');
+  const payload = {
+    hospital_id : document.getElementById('login-hosp-pk').value,
+    username    : document.getElementById('login-username').value.trim(),
+    password    : document.getElementById('login-password').value,
+    email       : document.getElementById('login-email').value.trim(),
+    phone       : document.getElementById('login-phone').value.trim(),
+  };
+  if(!payload.username || !payload.password){
+    msg.style.display='block';
+    msg.style.background='rgba(239,68,68,.15)';
+    msg.style.color='#f87171';
+    msg.innerText='Username and password are required.';
+    return;
+  }
+  const d = await post("{% url 'api_create_hospital_user' %}", payload);
+  msg.style.display = 'block';
+  if(d.ok){
+    msg.style.background='rgba(34,197,94,.15)';
+    msg.style.color='#4ade80';
+    msg.innerText = '✅ ' + d.message;
+  } else {
+    msg.style.background='rgba(239,68,68,.15)';
+    msg.style.color='#f87171';
+    msg.innerText = '❌ ' + (d.error||'Something went wrong');
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,526 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Request Emergency{% endblock %}
+{% block user_role %}Patient{% endblock %}
+{% block page_title %}Request Emergency{% endblock %}
+{% block page_sub %}AI will dispatch the nearest ambulance and best-matched hospital{% endblock %}
+
+{% block sidebar_nav %}
+<div class="sidebar-section">Patient</div>
+<a href="{% url 'patient_home' %}" class="nav-item">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+  Dashboard
+</a>
+<a href="{% url 'patient_request' %}" class="nav-item active">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.44 2 2 0 0 1 3.44 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6 6l.77-.77a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 17l-.08-.08z"/></svg>
+  Request Emergency
+</a>
+
+<a href="{% url 'profile_dashboard' %}" class="nav-item">
+
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.44 2 2 0 0 1 3.44 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6 6l.77-.77a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 17l-.08-.08z"/></svg>
+ Edit Profile
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex; gap:20px; align-items:flex-start;">
+
+  <!-- LEFT SIDE -->
+  <div style="flex:1; max-width:640px;">
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Patient &amp; emergency details
+    </div>
+    <div class="row2">
+      <div class="field"><label>Full name</label><input type="text" id="p-name" placeholder="Your name" value="{{ request.user.get_full_name|default:request.user.username }}"></div>
+      <div class="field"><label>Phone</label><input type="text" id="p-phone" placeholder="+91 XXXXX XXXXX" value="{% if request.user.profile %}{{ request.user.profile.phone }}{% endif %}"></div>
+    </div>
+    <div class="field">
+  <label>Location / address</label>
+
+  <div class="location-row">
+
+    <input
+      type="text"
+      id="p-loc"
+      placeholder="Street, area, city"
+      value="{% if request.user.profile %}{{ request.user.profile.address }}{% endif %}"
+      style="flex:1"
+    >
+
+    <button
+      type="button"
+      class="gps-btn"
+      onclick="getLocation()"
+    >
+      Get GPS
+    </button>
+
+  </div>
+
+  <small id="gps-status" class="gps-status"></small>
+</div>
+    <div class="field"><label>Describe your symptoms clearly</label><textarea id="p-symptoms" placeholder="e.g. Severe chest pain, difficulty breathing, pain radiating to left arm..."></textarea></div>
+    <div class="field">
+      <label>Self-reported severity</label>
+      <select id="p-sev">
+        <option value="">-- Let AI decide --</option>
+        <option>High</option><option>Medium</option><option>Low</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="submitEmergency()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.44 2 2 0 0 1 3.44 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6 6l.77-.77a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 17l-.08-.08z"/></svg>
+      Dispatch emergency request
+    </button>
+    <button class="sos-btn" onclick="sendSOS()">
+      🚨 SOS EMERGENCY
+    </button>
+  </div>
+
+  <div id="processing-box">
+    <div class="card">
+      <div class="card-title">AI agents coordinating response...</div>
+      <div class="steps">
+        <div class="step"><div class="step-num wait" id="s1">1</div><div><div class="step-title">Patient agent</div><div class="step-sub" id="s1t">Collecting emergency details</div></div></div>
+        <div class="step"><div class="step-num wait" id="s2">2</div><div><div class="step-title">AI severity engine</div><div class="step-sub" id="s2t">Analysing symptoms...</div></div></div>
+        <div class="step"><div class="step-num wait" id="s3">3</div><div><div class="step-title">Ambulance agent</div><div class="step-sub" id="s3t">Locating nearest available unit</div></div></div>
+        <div class="step"><div class="step-num wait" id="s4">4</div><div><div class="step-title">Hospital agent</div><div class="step-sub" id="s4t">Checking bed &amp; facility availability</div></div></div>
+        <div class="step"><div class="step-num wait" id="s5">5</div><div><div class="step-title">Decision explainer</div><div class="step-sub" id="s5t">Generating AI explanation</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-panel" id="result-panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:12px">
+      <div>
+        <div class="result-title">Emergency dispatched ✓</div>
+        <div class="result-caseid">Case ID: <strong id="r-caseid" style="color:#fff"></strong></div>
+      </div>
+      <div class="eta-circle"><div class="eta-num" id="r-eta">--</div><div class="eta-unit">min ETA</div></div>
+    </div>
+    <div class="result-grid">
+      <div class="result-item"><div class="result-item-label">AI severity</div><div class="result-item-val" id="r-sev">--</div></div>
+      <div class="result-item"><div class="result-item-label">Priority</div><div class="result-item-val" id="r-pri">--</div></div>
+      <div class="result-item"><div class="result-item-label">Assigned ambulance</div><div class="result-item-val" id="r-amb">--</div></div>
+      <div class="result-item"><div class="result-item-label">Allocated hospital</div><div class="result-item-val" id="r-hosp">--</div></div>
+    </div>
+    <div class="explain-box"><div class="explain-label">AI decision explanation</div><div id="r-explain"></div></div>
+  </div>
+  
+
+<!-- RIGHT SIDE MAP -->
+<div
+  id="map"
+  style="
+    width:500px;
+    height:700px;
+    border-radius:20px;
+    overflow:hidden;
+    box-shadow:0 4px 20px rgba(0,0,0,0.15);
+    position:sticky;
+    top:20px;
+  ">
+</div>
+</div>
+
+<script>
+const CSRF = getCookie("csrftoken");
+function setStep(n, state, text) {
+  const icon = document.getElementById('s' + n);
+  const sub  = document.getElementById('s' + n + 't');
+  icon.className = 'step-num ' + state;
+  icon.textContent = state === 'done' ? '✓' : n;
+  if (text) sub.textContent = text;
+}
+async function submitEmergency() {
+  const name     = document.getElementById('p-name').value.trim();
+  const phone    = document.getElementById('p-phone').value.trim();
+  const location = document.getElementById('p-loc').value.trim();
+  const symptoms = document.getElementById('p-symptoms').value.trim();
+  if (!name || !location || !symptoms) { alert('Please fill in name, location and symptoms.'); return; }
+  document.getElementById('processing-box').style.display = 'block';
+  document.getElementById('result-panel').style.display = 'none';
+  for (let i = 1; i <= 5; i++) { setStep(i, 'wait', null); document.getElementById('s'+i).textContent = i; }
+  setStep(1, 'done', 'Captured: ' + name + ', ' + location);
+  setStep(2, 'go', 'Sending to AI severity engine...');
+  try {
+    const res = await fetch("{% url 'api_emergency' %}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ name, phone, location, symptoms })
+    });
+    setTimeout(() => { setStep(2, 'done', 'Severity analysed'); setStep(3, 'go', 'Assigning ambulance...'); }, 700);
+    setTimeout(() => { setStep(3, 'done', 'Ambulance assigned'); setStep(4, 'go', 'Allocating hospital...'); }, 1400);
+    setTimeout(() => { setStep(4, 'done', 'Hospital allocated'); setStep(5, 'go', 'Generating explanation...'); }, 2100);
+    const data = await res.json();
+    setTimeout(() => {
+      setStep(5, 'done', 'Decision explanation ready');
+      document.getElementById('r-caseid').textContent = data.case_id;
+      document.getElementById('r-eta').textContent    = data.ambulance.eta ?? '--';
+      document.getElementById('r-sev').textContent    = data.severity;
+      document.getElementById('r-pri').textContent    = data.priority;
+      document.getElementById('r-amb').textContent    = data.ambulance.id ? data.ambulance.id + ' — ' + data.ambulance.driver : 'None available';
+      document.getElementById('r-hosp').textContent   = data.hospital.name ?? 'None available';
+      document.getElementById('r-explain').textContent = data.explanation;
+      document.getElementById('result-panel').style.display = 'block';
+    }, 2800);
+  } catch (err) { alert('Error: ' + err.message); }
+}
+
+
+let latitude = null;
+let longitude = null;
+let map;
+let directionsService;
+let directionsRenderer;
+
+const hospitalLat = 8.5241;
+const hospitalLng = 76.9366;
+
+function initMap() {
+
+  map = new google.maps.Map(
+    document.getElementById("map"),
+    {
+      center:{
+        lat:hospitalLat,
+        lng:hospitalLng
+      },
+      zoom:12
+    }
+  );
+
+  directionsService =
+    new google.maps.DirectionsService();
+
+  directionsRenderer =
+    new google.maps.DirectionsRenderer();
+
+  directionsRenderer.setMap(map);
+
+  new google.maps.Marker({
+    position:{
+      lat:hospitalLat,
+      lng:hospitalLng
+    },
+    map:map,
+    title:"Hospital"
+  });
+
+}
+/* =========================
+   GPS LOCATION
+========================= */
+
+function getLocation() {
+
+  if (!navigator.geolocation) {
+    alert("Geolocation not supported");
+    return;
+  }
+
+  const gpsBox = document.getElementById("gps-status");
+
+  if (gpsBox) {
+    gpsBox.innerText = "Fetching live GPS...";
+  }
+
+  navigator.geolocation.getCurrentPosition(
+
+    function(position) {
+
+      latitude = position.coords.latitude;
+      longitude = position.coords.longitude;
+
+
+      console.log("GPS:", latitude, longitude);
+      new google.maps.Marker({
+      position:{
+        lat:latitude,
+        lng:longitude
+      },
+      map:map,
+      title:"Patient"
+    });
+
+    map.setCenter({
+      lat:latitude,
+      lng:longitude
+    });
+
+showRoute();
+
+      if (gpsBox) {
+        gpsBox.innerText =
+          "GPS captured successfully";
+      }
+
+    },
+
+    function(error) {
+
+      alert("Unable to fetch GPS");
+
+    }
+
+  );
+}
+
+/* =========================
+   SOS BUTTON
+========================= */
+function sendSOS() {
+
+  const confirmAction = confirm(
+    "🚨 EMERGENCY CONFIRMATION\n\nThis will send an ambulance immediately.\nClick OK only if it's a real emergency."
+  );
+
+  if (!confirmAction) {
+    document.getElementById("gps-status").innerHTML =
+      "❎ SOS cancelled by user";
+    return;
+  }
+
+  const gpsBox = document.getElementById("gps-status");
+
+  if (!navigator.geolocation) {
+    gpsBox.innerHTML = "❌ GPS not supported";
+    return;
+  }
+
+  gpsBox.innerHTML = "📡 Requesting location permission...";
+
+  navigator.geolocation.getCurrentPosition(
+    async function(position) {
+
+      latitude = position.coords.latitude;
+      longitude = position.coords.longitude;
+
+      document.getElementById("p-loc").value =
+        latitude + ", " + longitude;
+
+      gpsBox.innerHTML = "✅ GPS captured successfully";
+
+      document.getElementById("p-symptoms").value =
+        "🚨 Critical emergency. Immediate medical assistance required.";
+
+      await submitEmergency(); // IMPORTANT FIX
+
+    },
+
+    function(error) {
+
+      console.log(error);
+
+     if (error.code === error.PERMISSION_DENIED) {
+        gpsBox.innerHTML = "❌ Permission denied - Please allow location in browser settings";
+        alert("Go to 🔒 icon → Allow Location → Refresh page");
+      }
+
+      else if (error.code === 2) {
+        gpsBox.innerHTML = "❌ Location unavailable";
+      }
+
+      else if (error.code === 3) {
+        gpsBox.innerHTML = "⏱ GPS timeout";
+      }
+
+      else {
+        gpsBox.innerHTML = "❌ Unknown GPS error";
+      }
+
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+  );
+}
+/* =========================
+   LIVE NOTIFICATIONS
+========================= */
+
+function startNotifications() {
+
+  const alertBox =
+    document.getElementById("live-alert");
+
+  if (!alertBox) return;
+
+  setInterval(async () => {
+
+    try {
+
+      const response =
+        await fetch(window.location.href);
+
+      const html =
+        await response.text();
+
+      if (html.includes("En route")) {
+
+        alertBox.style.display = "block";
+
+        alertBox.innerHTML =
+          "🚑 Ambulance is currently en route.";
+
+      }
+
+    } catch(err) {
+
+      console.log(err);
+
+    }
+
+  }, 5000);
+
+}
+
+/* =========================
+   CHAT SYSTEM
+========================= */
+
+async function sendChat(caseId) {
+
+  const input =
+    document.getElementById("chat-input");
+
+  const box =
+    document.getElementById("chat-box");
+
+  if (!input || !box) return;
+
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  box.innerHTML += `
+    <div class="chat-msg chat-user">
+      ${message}
+    </div>
+  `;
+
+  input.value = "";
+
+  try {
+
+    await fetch("/api/chat/send/", {
+
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCookie("csrftoken")
+      },
+
+      body: JSON.stringify({
+        case_id: caseId,
+        sender: "Patient",
+        message: message
+      })
+
+    });
+
+  } catch(err) {
+
+    console.log(err);
+
+  }
+
+}
+
+/* =========================
+   CSRF TOKEN
+========================= */
+
+function getCookie(name) {
+
+  let cookieValue = null;
+
+  if (document.cookie && document.cookie !== '') {
+
+    const cookies =
+      document.cookie.split(';');
+
+    for (let i = 0; i < cookies.length; i++) {
+
+      const cookie =
+        cookies[i].trim();
+
+      if (cookie.substring(0, name.length + 1)
+          === (name + '=')) {
+
+        cookieValue =
+          decodeURIComponent(
+            cookie.substring(name.length + 1)
+          );
+
+        break;
+      }
+    }
+  }
+
+  return cookieValue;
+}
+
+/* =========================
+   AUTO START
+========================= */
+function showRoute() {
+
+  const request = {
+
+    origin:{
+      lat:latitude,
+      lng:longitude
+    },
+
+    destination:{
+      lat:hospitalLat,
+      lng:hospitalLng
+    },
+
+    travelMode:"DRIVING"
+  };
+
+  directionsService.route(
+
+    request,
+
+    function(result,status){
+
+      if(status === "OK"){
+
+        directionsRenderer.setDirections(result);
+
+      }
+
+    }
+
+  );
+
+}
+document.addEventListener(
+  "DOMContentLoaded",
+  function() {
+
+    startNotifications();
+
+  }
+);
+
+
+
+
+
+
+</script>
+
+<script async defer
+src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDO5XGWJqL3GdPV5eN2mLWp6mlslZXJ34E&callback=initMap">
+</script>
+
+{% endblock %}

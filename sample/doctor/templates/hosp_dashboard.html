@@ -1,0 +1,151 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Hospital Dashboard{% endblock %}
+{% block role_label %}Hospital Staff{% endblock %}
+{% block pg_title %}{{ hosp.name }}{% endblock %}
+{% block pg_sub %}{{ hosp.location }} — Live hospital overview{% endblock %}
+{% block sidebar %}
+  <div class="sb-section">Hospital</div>
+  <a href="{% url 'hospital_dashboard' %}" class="nav-a {% block hn0 %}{% endblock %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+  <a href="{% url 'hosp_beds' %}"          class="nav-a {% block hn1 %}{% endblock %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><line x1="12" y1="4" x2="12" y2="10"/></svg>Bed Management</a>
+  <a href="{% url 'hosp_doctors' %}"       class="nav-a {% block hn2 %}{% endblock %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Doctors</a>
+  <a href="{% url 'hosp_patients' %}"      class="nav-a {% block hn3 %}{% endblock %}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Patients</a>
+{% endblock %}
+
+{% block content %}
+<div class="metrics">
+  <div class="metric m-blue">
+    <div class="m-label">ICU Beds</div>
+    <div class="m-val">{{ hosp.icu_beds_available }}<span style="font-size:16px;font-weight:400;color:var(--muted)">/{{ hosp.icu_beds_total }}</span></div>
+    <div class="m-sub">Available / Total</div>
+  </div>
+  <div class="metric m-green">
+    <div class="m-label">Normal Beds</div>
+    <div class="m-val">{{ hosp.normal_beds_available }}<span style="font-size:16px;font-weight:400;color:var(--muted)">/{{ hosp.normal_beds_total }}</span></div>
+    <div class="m-sub">Available / Total</div>
+  </div>
+  <div class="metric m-green">
+    <div class="m-label">Doctors available</div>
+    <div class="m-val">{{ available_docs }}</div>
+    <div class="m-sub">of {{ doctors.count }} total</div>
+  </div>
+  <div class="metric m-amber">
+    <div class="m-label">Doctors busy</div>
+    <div class="m-val">{{ busy_docs }}</div>
+    <div class="m-sub">In treatment</div>
+  </div>
+  <div class="metric m-red">
+    <div class="m-label">Active patients</div>
+    <div class="m-val">{{ active_pts }}</div>
+    <div class="m-sub">Currently admitted</div>
+  </div>
+  <div class="metric">
+    <div class="m-label">Discharged today</div>
+    <div class="m-val">{{ discharged }}</div>
+  </div>
+</div>
+
+<!-- Bed visual -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.1rem">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:.9rem">ICU beds</div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;color:var(--muted)">
+      <span>{{ hosp.icu_beds_available }} available</span><span>{{ hosp.icu_beds_total }} total</span>
+    </div>
+    <div class="pbar"><div class="pbar-fill pbar-blue" style="width:{% if hosp.icu_beds_total %}{% widthratio hosp.icu_beds_available hosp.icu_beds_total 100 %}{% else %}0{% endif %}%;background:#3B82F6"></div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:.75rem">
+      {% for i in hosp.icu_beds_total|get_range %}
+      <div style="width:22px;height:22px;border-radius:5px;background:{% if forloop.counter <= hosp.icu_beds_available %}rgba(59,130,246,.25){% else %}rgba(239,68,68,.2){% endif %};border:1px solid {% if forloop.counter <= hosp.icu_beds_available %}rgba(59,130,246,.4){% else %}rgba(239,68,68,.3){% endif %};display:flex;align-items:center;justify-content:center;font-size:8px;color:{% if forloop.counter <= hosp.icu_beds_available %}#93C5FD{% else %}#FCA5A5{% endif %}">🛏</div>
+      {% endfor %}
+      {% if not hosp.icu_beds_total %}<span style="font-size:12px;color:var(--muted)">No ICU beds configured</span>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title" style="margin-bottom:.9rem">Normal beds</div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;color:var(--muted)">
+      <span>{{ hosp.normal_beds_available }} available</span><span>{{ hosp.normal_beds_total }} total</span>
+    </div>
+    <div class="pbar"><div class="pbar-fill pbar-green" style="width:{% if hosp.normal_beds_total %}{% widthratio hosp.normal_beds_available hosp.normal_beds_total 100 %}{% else %}0{% endif %}%;background:#10B981"></div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:.75rem">
+      {% for i in hosp.normal_beds_total|get_range %}
+      <div style="width:22px;height:22px;border-radius:5px;background:{% if forloop.counter <= hosp.normal_beds_available %}rgba(16,185,129,.2){% else %}rgba(239,68,68,.15){% endif %};border:1px solid {% if forloop.counter <= hosp.normal_beds_available %}rgba(16,185,129,.35){% else %}rgba(239,68,68,.25){% endif %};display:flex;align-items:center;justify-content:center;font-size:8px">🛏</div>
+      {% endfor %}
+      {% if not hosp.normal_beds_total %}<span style="font-size:12px;color:var(--muted)">No normal beds configured</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Active patients table -->
+<div class="card">
+  <div class="card-head">
+    <div class="card-title">Current patients</div>
+    <a href="{% url 'hosp_patients' %}" class="btn btn-primary btn-sm">+ Admit patient</a>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Patient</th><th>Ward</th><th>Doctor</th><th>Status</th><th>Admitted</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for p in patients %}
+        <tr>
+          <td><div style="color:#fff;font-weight:500">{{ p.patient_name }}</div><div style="font-size:11px;color:var(--muted)">{{ p.phone }}</div></td>
+          <td>{% if p.ward == 'icu' %}<span class="b b-info">ICU</span>{% elif p.ward == 'emergency' %}<span class="b b-high">Emergency</span>{% else %}<span class="b b-gray">General</span>{% endif %}</td>
+          <td>{% if p.assigned_doctor %}Dr. {{ p.assigned_doctor.name }}{% else %}<span style="color:var(--muted)">—</span>{% endif %}</td>
+          <td>
+            {% if p.status == 'admitted' %}<span class="b b-busy">Admitted</span>
+            {% elif p.status == 'treatment_started' %}<span class="b b-info">Treatment Started</span>
+            {% elif p.status == 'under_observation' %}<span class="b b-amber" style="background:rgba(245,158,11,.12);color:#FCD34D;border:1px solid rgba(245,158,11,.2)">Observation</span>
+            {% else %}<span class="b b-ok">Discharged</span>{% endif %}
+          </td>
+          <td style="font-size:11px;color:var(--muted)">{{ p.admitted_at|date:"d M, H:i" }}</td>
+          <td>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              {% if p.status == 'admitted' %}
+              <button class="btn btn-amber btn-sm" onclick="updatePt({{ p.pk }},'treatment_started')">Start Treatment</button>
+              {% elif p.status == 'treatment_started' %}
+              <button class="btn btn-ghost btn-sm" onclick="updatePt({{ p.pk }},'under_observation')">Observation</button>
+              {% endif %}
+              {% if p.status != 'discharged' %}
+              <button class="btn btn-green btn-sm" onclick="updatePt({{ p.pk }},'discharged')">Discharge</button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted)">No active patients. <a href="{% url 'hosp_patients' %}" style="color:#FCA5A5;text-decoration:none">Admit one →</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Doctors quick view -->
+<div class="card">
+  <div class="card-head">
+    <div class="card-title">Doctor availability</div>
+    <a href="{% url 'hosp_doctors' %}" class="btn btn-ghost btn-sm">Manage →</a>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    {% for d in doctors %}
+    <div style="background:{% if d.status == 'available' %}rgba(16,185,129,.08){% elif d.status == 'busy' %}rgba(245,158,11,.08){% else %}rgba(255,255,255,.04){% endif %};border:1px solid {% if d.status == 'available' %}rgba(16,185,129,.2){% elif d.status == 'busy' %}rgba(245,158,11,.2){% else %}var(--border){% endif %};border-radius:10px;padding:.75rem 1rem;min-width:160px">
+      <div style="font-size:13px;font-weight:500;color:#fff">Dr. {{ d.name }}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">{{ d.get_specialization_display }}</div>
+      <div style="margin-top:6px">{% if d.status == 'available' %}<span class="b b-ok" style="font-size:10px">Available</span>{% elif d.status == 'busy' %}<span class="b b-busy" style="font-size:10px">Busy</span>{% else %}<span class="b b-gray" style="font-size:10px">Off duty</span>{% endif %}</div>
+    </div>
+    {% empty %}<div style="font-size:13px;color:var(--muted)">No doctors added. <a href="{% url 'hosp_doctors' %}" style="color:#FCA5A5;text-decoration:none">Add doctors →</a></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function updatePt(id, status){
+  const labels={'treatment_started':'Treatment started','under_observation':'Under observation','discharged':'Discharged'};
+  const d=await post(`/api/hosp/patient/${id}/`,{status});
+  if(d.ok){showToast('Patient: '+labels[status],'ok');setTimeout(()=>location.reload(),1200);}
+  else showToast(d.error||'Error','err');
+}
+</script>
+{% endblock %}

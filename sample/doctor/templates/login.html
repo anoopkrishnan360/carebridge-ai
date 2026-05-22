@@ -1,0 +1,28 @@
+{% extends "base_auth.html" %}
+{% block title %}Login{% endblock %}
+{% block auth_content %}
+<div class="auth-card">
+  <div class="auth-title">Welcome back</div>
+  <div class="auth-sub">Sign in to your CareBridge AI account</div>
+
+  {% if messages %}
+    {% for msg in messages %}
+    <div class="msg-error">{{ msg }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="POST">
+    {% csrf_token %}
+    <div class="field"><label>Username</label><input type="text" name="username" placeholder="Enter username" required autofocus></div>
+    <div class="field"><label>Password</label><input type="password" name="password" placeholder="Enter password" required></div>
+    <button type="submit" class="btn-auth">Sign in →</button>
+  </form>
+
+  <div class="auth-link">
+    Don't have an account? <a href="{% url 'register' %}">Register as patient</a>
+  </div>
+  <div class="auth-link" style="margin-top:.5rem;font-size:12px;color:rgba(255,255,255,.3)">
+    Admin? Use your admin credentials above.
+  </div>
+</div>
+{% endblock %}

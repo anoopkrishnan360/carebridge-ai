@@ -1,0 +1,146 @@
+
+{% extends "base_dashboard.html" %}
+{% block title %}Ambulances{% endblock %}
+{% block role_label %}Administrator{% endblock %}
+{% block pg_title %}Ambulance Fleet{% endblock %}
+{% block pg_sub %}Add, edit, and track all ambulance units{% endblock %}
+{% block sidebar %}
+  <div class="sb-section">Admin Panel</div>
+  <a href="{% url 'admin_home' %}"      class="nav-a {% block n0 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+  <a href="{% url 'admin_cases' %}"     class="nav-a {% block n1 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Emergency Cases</a>
+  <a href="{% url 'admin_ambulance' %}" class="nav-a active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="8" width="22" height="10" rx="2"/></svg>Ambulances</a>
+  <a href="{% url 'admin_hospital' %}"  class="nav-a {% block n3 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Hospitals</a>
+  <a href="{% url 'admin_users' %}"     class="nav-a {% block n4 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Users</a>
+  <a href="{% url 'admin_ai' %}"        class="nav-a {% block n5 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>AI Engine</a>
+{% block n2 %}active{% endblock %}{% endblock %}
+{% block content %}
+<div class="metrics">
+  <div class="metric m-green"><div class="m-label">Available</div><div class="m-val">{{ available }}</div><div class="m-sub">Ready to dispatch</div></div>
+  <div class="metric m-amber"><div class="m-label">Assigned</div><div class="m-val">{{ assigned }}</div><div class="m-sub">En route</div></div>
+  <div class="metric"><div class="m-label">Total fleet</div><div class="m-val">{{ total }}</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div class="card-title">Fleet management</div>
+    <button class="btn btn-primary btn-sm" onclick="openModal('add-amb-modal')">+ Add ambulance</button>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Unit ID</th><th>Driver</th><th>Location</th><th>ETA (min)</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for a in ambulances %}
+        <tr id="amb-row-{{ a.pk }}">
+          <td><strong style="color:#fff">{{ a.unit_id }}</strong></td>
+          <td>{{ a.driver_name }}</td>
+          <td>{{ a.location }}</td>
+          <td>{{ a.eta_minutes }}</td>
+          <td>
+            {% if a.status == 'available' %}<span class="b b-ok">Available</span>
+            {% elif a.status == 'assigned' %}<span class="b b-busy">Assigned</span>
+            {% else %}<span class="b b-gray">Offline</span>{% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-ghost btn-sm" onclick="editAmb({{ a.pk }},'{{ a.unit_id }}','{{ a.driver_name }}','{{ a.location }}',{{ a.eta_minutes }},'{{ a.status }}')">Edit</button>
+              <select class="status-select" style="padding:5px 8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:7px;font-size:12px;color:#fff;outline:none;font-family:'DM Sans',sans-serif" onchange="updateAmbStatus({{ a.pk }},this.value)">
+                <option value="available" {% if a.status == 'available' %}selected{% endif %}>Available</option>
+                <option value="assigned"  {% if a.status == 'assigned'  %}selected{% endif %}>Assigned</option>
+                <option value="offline"   {% if a.status == 'offline'   %}selected{% endif %}>Offline</option>
+              </select>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted)">No ambulances. Click "Add ambulance" above.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Ambulance Modal -->
+<div class="modal-bg" id="add-amb-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('add-amb-modal')">✕</button>
+    <div class="modal-title">Add new ambulance</div>
+    <div class="modal-sub">Enter unit details to add to the fleet</div>
+    <div class="row2">
+      <div class="field"><label>Unit ID</label><input type="text" id="new-amb-id" placeholder="e.g. AMB-04"></div>
+      <div class="field"><label>Driver name</label><input type="text" id="new-amb-driver" placeholder="Full name"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Current location</label><input type="text" id="new-amb-loc" placeholder="Area / street"></div>
+      <div class="field"><label>ETA to base (min)</label><input type="number" id="new-amb-eta" placeholder="5" value="5" min="1"></div>
+    </div>
+    <button class="btn btn-primary" onclick="addAmbulance()">Add to fleet</button>
+  </div>
+</div>
+
+<!-- Edit Ambulance Modal -->
+<div class="modal-bg" id="edit-amb-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('edit-amb-modal')">✕</button>
+    <div class="modal-title">Edit ambulance</div>
+    <div class="modal-sub">Update unit details</div>
+    <input type="hidden" id="edit-amb-pk">
+    <div class="row2">
+      <div class="field"><label>Driver name</label><input type="text" id="edit-amb-driver"></div>
+      <div class="field"><label>Location</label><input type="text" id="edit-amb-loc"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>ETA (min)</label><input type="number" id="edit-amb-eta" min="1"></div>
+      <div class="field"><label>Status</label>
+        <select id="edit-amb-status">
+          <option value="available">Available</option>
+          <option value="assigned">Assigned</option>
+          <option value="offline">Offline</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveEditAmb()">Save changes</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function addAmbulance(){
+  const d=await post("{% url 'api_add_ambulance' %}",{
+    unit_id:document.getElementById('new-amb-id').value,
+    driver_name:document.getElementById('new-amb-driver').value,
+    location:document.getElementById('new-amb-loc').value,
+    eta_minutes:document.getElementById('new-amb-eta').value,
+  });
+  if(d.ok){showToast('Ambulance '+d.unit_id+' added','ok');setTimeout(()=>location.reload(),1200);}
+  else showToast(d.error||'Error','err');
+}
+
+function editAmb(pk,uid,driver,loc,eta,status){
+  document.getElementById('edit-amb-pk').value=pk;
+  document.getElementById('edit-amb-driver').value=driver;
+  document.getElementById('edit-amb-loc').value=loc;
+  document.getElementById('edit-amb-eta').value=eta;
+  document.getElementById('edit-amb-status').value=status;
+  openModal('edit-amb-modal');
+}
+
+async function saveEditAmb(){
+  const pk=document.getElementById('edit-amb-pk').value;
+  const d=await post(`/api/update-ambulance/${pk}/`,{
+    driver_name:document.getElementById('edit-amb-driver').value,
+    location:document.getElementById('edit-amb-loc').value,
+    eta_minutes:parseInt(document.getElementById('edit-amb-eta').value),
+    status:document.getElementById('edit-amb-status').value,
+  });
+  if(d.ok){showToast('Ambulance updated','ok');setTimeout(()=>location.reload(),1200);}
+  else showToast(d.error||'Error','err');
+}
+
+async function updateAmbStatus(pk,status){
+  const d=await post(`/api/update-ambulance/${pk}/`,{status});
+  if(d.ok) showToast('Status updated','ok');
+  else showToast(d.error||'Error','err');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,220 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Emergency Cases{% endblock %}
+{% block role_label %}Administrator{% endblock %}
+{% block pg_title %}Emergency Cases{% endblock %}
+{% block pg_sub %}Assign ambulances, hospitals, update status — sorted by severity priority{% endblock %}
+{% block sidebar %}
+  <div class="sb-section">Admin Panel</div>
+  <a href="{% url 'admin_home' %}"      class="nav-a {% block n0 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+  <a href="{% url 'admin_cases' %}"     class="nav-a active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Emergency Cases</a>
+  <a href="{% url 'admin_ambulance' %}" class="nav-a {% block n2 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="8" width="22" height="10" rx="2"/></svg>Ambulances</a>
+  <a href="{% url 'admin_hospital' %}"  class="nav-a {% block n3 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Hospitals</a>
+  <a href="{% url 'admin_users' %}"     class="nav-a {% block n4 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Users</a>
+  <a href="{% url 'admin_ai' %}"        class="nav-a {% block n5 %}{% endblock %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>AI Engine</a>
+{% block n1 %}active{% endblock %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.case-card{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:.9rem;overflow:hidden}
+.case-card.p-high{border-left:4px solid #EF4444}
+.case-card.p-med {border-left:4px solid #F59E0B}
+.case-card.p-low {border-left:4px solid #10B981}
+.case-head{padding:1rem 1.25rem;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.case-id{font-family:'Space Grotesk',sans-serif;font-weight:700;color:#fff;font-size:14px;min-width:90px}
+.case-patient{flex:1;min-width:120px}
+.case-name{font-size:13px;font-weight:500;color:#fff}
+.case-loc{font-size:11px;color:var(--muted);margin-top:1px}
+.case-symptoms{font-size:12px;color:rgba(255,255,255,.5);font-style:italic;flex:2;min-width:150px}
+.case-actions{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.case-detail{background:rgba(0,0,0,.2);border-top:1px solid var(--border);padding:1rem 1.25rem;display:none}
+.case-detail.open{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.assign-col{}
+.assign-col label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:5px}
+.assign-col select{width:100%;padding:8px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:13px;color:#fff;font-family:'DM Sans',sans-serif;outline:none}
+.assign-col select:focus{border-color:rgba(229,57,53,.5)}
+.assign-col select option{background:#111130}
+.status-select{padding:5px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:12px;color:#fff;font-family:'DM Sans',sans-serif;outline:none}
+.priority-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.ai-banner{background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.2);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.filter-bar{display:flex;gap:8px;margin-bottom:1.1rem;flex-wrap:wrap;align-items:center}
+.filter-btn{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .15s}
+.filter-btn.active,.filter-btn:hover{background:rgba(229,57,53,.12);color:#FCA5A5;border-color:rgba(229,57,53,.25)}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- AI Auto-Assign Banner -->
+<div class="ai-banner">
+  <div>
+    <div style="font-weight:600;color:#C4B5FD;font-size:14px">🤖 AI Auto-Assignment</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:2px">AI assigns all unassigned cases sorted by severity — High (P1) first, then Medium, then Low. Run this when you're offline or during surge.</div>
+  </div>
+  <button class="btn btn-purple" onclick="aiAutoAssign()" id="ai-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>
+    Run AI Auto-Assign
+  </button>
+</div>
+
+<!-- Filter bar -->
+<div class="filter-bar">
+  <span style="font-size:12px;color:var(--muted);font-weight:600">Filter:</span>
+  <button class="filter-btn active" onclick="filterCases('all',this)">All</button>
+  <button class="filter-btn" onclick="filterCases('High',this)">🔴 High (P1)</button>
+  <button class="filter-btn" onclick="filterCases('Medium',this)">🟡 Medium (P2)</button>
+  <button class="filter-btn" onclick="filterCases('Low',this)">🟢 Low (P3)</button>
+  <button class="filter-btn" onclick="filterCases('unassigned',this)">⚠ Unassigned</button>
+</div>
+
+<!-- Cases list sorted by priority -->
+<div id="cases-list">
+{% for e in emergencies %}
+<div class="case-card {% if e.severity == 'High' %}p-high{% elif e.severity == 'Medium' %}p-med{% else %}p-low{% endif %}"
+     data-severity="{{ e.severity }}" data-assigned="{{ e.ambulance.pk|default:'none' }}">
+  <div class="case-head">
+    <div class="case-id">{{ e.case_id }}</div>
+    <div class="case-patient">
+      <div class="case-name">{{ e.patient_name }}</div>
+      <div class="case-loc">📍 {{ e.location|truncatechars:30 }}</div>
+    </div>
+    <div class="case-symptoms">"{{ e.symptoms|truncatechars:60 }}"</div>
+
+    <!-- severity + priority -->
+    {% if e.severity == 'High' %}
+      <span class="b b-high">🔴 High — P1</span>
+    {% elif e.severity == 'Medium' %}
+      <span class="b b-med">🟡 Medium — P2</span>
+    {% else %}
+      <span class="b b-low">🟢 Low — P3</span>
+    {% endif %}
+
+    <!-- assigned by -->
+    {% if e.assigned_by == 'ai' %}<span class="b b-ai">AI</span>
+    {% elif e.assigned_by == 'admin' %}<span class="b b-info">Admin</span>
+    {% else %}<span class="b b-gray">Pending</span>{% endif %}
+
+    <!-- status -->
+    <select class="status-select" onchange="updateStatus('{{ e.case_id }}', this.value, this)">
+      <option value="queued"   {% if e.status == 'queued' %}selected{% endif %}>Queued</option>
+      <option value="assigned" {% if e.status == 'assigned' %}selected{% endif %}>Assigned</option>
+      <option value="en_route" {% if e.status == 'en_route' %}selected{% endif %}>En Route</option>
+      <option value="arrived"  {% if e.status == 'arrived' %}selected{% endif %}>Arrived</option>
+      <option value="resolved" {% if e.status == 'resolved' %}selected{% endif %}>Resolved</option>
+    </select>
+
+    <div class="case-actions">
+      <button class="btn btn-ghost btn-sm" onclick="toggleDetail('detail-{{ e.pk }}')">Assign ▾</button>
+    </div>
+  </div>
+
+  <!-- Expandable assign panel -->
+  <div class="case-detail" id="detail-{{ e.pk }}">
+    <div class="assign-col">
+      <label>Assign Ambulance</label>
+      <select id="amb-{{ e.pk }}">
+        <option value="">-- Select ambulance --</option>
+        {% if e.ambulance %}<option value="{{ e.ambulance.pk }}" selected>✓ {{ e.ambulance.unit_id }} — {{ e.ambulance.driver_name }} (current)</option>{% endif %}
+        {% for a in ambulances %}
+          {% if not e.ambulance or a.pk != e.ambulance.pk %}
+          <option value="{{ a.pk }}">{{ a.unit_id }} — {{ a.driver_name }} | {{ a.location }} | ETA {{ a.eta_minutes }}min | {{ a.get_status_display }}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+      <div style="margin-top:.5rem;font-size:11px;color:var(--muted)">Current: <strong style="color:#fff">{{ e.ambulance.unit_id|default:"None" }}</strong></div>
+    </div>
+    <div class="assign-col">
+      <label>Assign Hospital</label>
+      <select id="hosp-{{ e.pk }}">
+        <option value="">-- Select hospital --</option>
+        {% if e.hospital %}<option value="{{ e.hospital.pk }}" selected>✓ {{ e.hospital.name }} (current)</option>{% endif %}
+        {% for h in hospitals %}
+          {% if not e.hospital or h.pk != e.hospital.pk %}
+          <option value="{{ h.pk }}">{{ h.name }} | {{ h.location }} | {{ h.beds_available }} beds{% if h.has_icu %} | ICU{% endif %}{% if h.has_trauma %} | Trauma{% endif %}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+      <div style="margin-top:.5rem;font-size:11px;color:var(--muted)">Current: <strong style="color:#fff">{{ e.hospital.name|default:"None" }}</strong></div>
+    </div>
+    <div style="grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" onclick="manualAssign('{{ e.case_id }}', {{ e.pk }})">
+        Save assignment
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="aiSingleAssign('{{ e.case_id }}', {{ e.pk }})">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>
+        Let AI decide
+      </button>
+      <span style="font-size:11px;color:var(--muted)">{{ e.phone|default:"" }}</span>
+    </div>
+    {% if e.explanation %}
+    <div style="grid-column:1/-1">
+      <div class="explain">
+        <strong style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;opacity:.6">AI Explanation</strong><br>
+        {{ e.explanation }}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% empty %}
+<div class="card" style="text-align:center;padding:3rem;color:var(--muted)">No emergency cases yet.</div>
+{% endfor %}
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+function toggleDetail(id){
+  const el=document.getElementById(id);
+  el.classList.toggle('open');
+}
+
+function filterCases(val, btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.case-card').forEach(c=>{
+    if(val==='all') c.style.display='';
+    else if(val==='unassigned') c.style.display=c.dataset.assigned==='none'?'':'none';
+    else c.style.display=c.dataset.severity===val?'':'none';
+  });
+}
+
+async function manualAssign(caseId, pk){
+  const ambId  = document.getElementById('amb-'+pk).value;
+  const hospId = document.getElementById('hosp-'+pk).value;
+  if(!ambId && !hospId){ showToast('Select at least an ambulance or hospital','err'); return; }
+  const body = {};
+  if(ambId)  body.ambulance_id = parseInt(ambId);
+  if(hospId) body.hospital_id  = parseInt(hospId);
+  body.status = 'assigned';
+  const d = await post(`/api/assign/${caseId}/`, body);
+  if(d.ok){ showToast(`Case ${caseId} assigned — Amb: ${d.ambulance||'—'}, Hosp: ${d.hospital||'—'}`,'ok'); setTimeout(()=>location.reload(),1500); }
+  else showToast(d.error||'Error','err');
+}
+
+async function aiSingleAssign(caseId, pk){
+  showToast('AI assigning this case...','ok');
+  const d = await post('/api/ai-auto-assign/', { single: caseId });
+  if(d.ok && d.results && d.results.length){
+    const r=d.results[0];
+    showToast(`AI assigned ${caseId}: ${r.ambulance||'—'} → ${r.hospital||'—'}`,'ok');
+    setTimeout(()=>location.reload(),1500);
+  } else showToast(d.assigned===0?'No ambulances available':d.error||'Error','err');
+}
+
+async function aiAutoAssign(){
+  const btn=document.getElementById('ai-btn');
+  btn.disabled=true; btn.textContent='Assigning...';
+  const d = await post("{% url 'api_ai_auto_assign' %}",{});
+  if(d.ok){ showToast(`AI assigned ${d.assigned} case(s) by priority`,'ok'); setTimeout(()=>location.reload(),1800); }
+  else { showToast(d.error||'Error','err'); btn.disabled=false; btn.textContent='Run AI Auto-Assign'; }
+}
+
+async function updateStatus(caseId, status, sel){
+  const d = await post(`/api/update-status/${caseId}/`, { status });
+  if(d.ok){
+    showToast(`${caseId} status → ${d.status}`,'ok');
+    if(status==='resolved') setTimeout(()=>location.reload(),1500);
+  } else { showToast(d.error||'Error','err'); }
+}
+</script>
+{% endblock %}

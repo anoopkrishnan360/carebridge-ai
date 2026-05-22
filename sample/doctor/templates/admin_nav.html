@@ -1,0 +1,29 @@
+{% load static %}
+<div class="nav-section">Overview</div>
+<a href="{% url 'admin_home' %}" class="nav-item {% block n0 %}{% endblock %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+  Dashboard
+</a>
+<div class="nav-section">Operations</div>
+<a href="{% url 'admin_cases' %}" class="nav-item {% block n1 %}{% endblock %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+  Priority Queue
+  {% if unassigned %}<span class="nav-badge">{{ unassigned }}</span>{% endif %}
+</a>
+<a href="{% url 'admin_ambulance' %}" class="nav-item {% block n2 %}{% endblock %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="8" width="22" height="10" rx="2"/><path d="M9 8V5M15 8V5"/></svg>
+  Ambulances
+</a>
+<a href="{% url 'admin_hospital' %}" class="nav-item {% block n3 %}{% endblock %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+  Hospitals
+</a>
+<div class="nav-section">System</div>
+<a href="{% url 'admin_users' %}" class="nav-item {% block n4 %}{% endblock %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+  Users
+</a>
+<a href="{% url 'admin_ai' %}" class="nav-item {% block n5 %}{% endblock %}">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+  AI Engine
+</a>

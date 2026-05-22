@@ -1,0 +1,531 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareBridge AI — {% block title %}{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#0D0D1A;color:#E2E8F0;min-height:100vh;font-size:15px;line-height:1.6;display:flex}
+
+/* SIDEBAR */
+.sidebar{
+width:220px;
+flex-shrink:0;
+background:#111124;
+border-right:1px solid rgba(255,255,255,.07);
+display:flex;
+flex-direction:column;
+position:fixed;
+top:0;
+left:0;
+height:100vh;
+z-index:1000;
+}
+.sidebar-logo{padding:1.5rem 1.25rem 1rem;border-bottom:1px solid rgba(255,255,255,.07)}
+.sidebar-logo-icon{width:36px;height:36px;background:#E53935;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:8px}
+.sidebar-logo-icon svg{width:18px;height:18px;fill:#fff}
+.sidebar-logo-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;color:#fff}
+.sidebar-logo-sub{font-size:11px;color:rgba(255,255,255,.35);margin-top:1px}
+.sidebar-section{font-size:10px;font-weight:600;letter-spacing:.08em;color:rgba(255,255,255,.25);padding:1rem 1.25rem .4rem;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 1.25rem;font-size:13.5px;color:rgba(255,255,255,.5);text-decoration:none;transition:all .15s;border-left:2px solid transparent}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav-item.active{background:rgba(229,57,53,.15);color:#EF9A9A;border-left-color:#E53935}
+.nav-item svg{width:15px;height:15px;flex-shrink:0}
+.sidebar-bottom{margin-top:auto;padding:1rem 1.25rem;border-top:1px solid rgba(255,255,255,.07)}
+.user-pill{display:flex;align-items:center;gap:10px}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:#E53935;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.user-name{font-size:13px;font-weight:500;color:#fff}
+.user-role{font-size:11px;color:rgba(255,255,255,.35)}
+.logout-btn{display:block;margin-top:10px;font-size:12px;color:rgba(255,255,255,.3);text-decoration:none;padding:6px 0}
+.logout-btn:hover{color:#EF9A9A}
+
+/* MAIN */
+.main{
+flex:1;
+margin-left:220px;
+min-height:100vh;
+display:flex;
+flex-direction:column;
+position:relative;
+z-index:1;
+}
+.topbar{padding:1.25rem 2rem;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between;background:#111124;position:sticky;top:0;z-index:50}
+.page-title{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;color:#fff}
+.page-sub{font-size:13px;color:rgba(255,255,255,.35);margin-top:2px}
+.status-pill{display:flex;align-items:center;gap:6px;background:rgba(16,185,129,.1);color:#34D399;font-size:12px;font-weight:500;padding:4px 12px;border-radius:20px;border:1px solid rgba(52,211,153,.2)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:#10B981;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.content{padding:1.75rem 2rem;flex:1}
+
+/* CARDS */
+.card{background:#191932;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem}
+.card-title{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600;color:#fff;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px}
+.card-title svg{width:15px;height:15px;opacity:.5}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.25rem}
+.metric{background:#191932;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:1.25rem}
+.metric-label{font-size:12px;color:rgba(255,255,255,.4);margin-bottom:8px;font-weight:500}
+.metric-val{font-size:30px;font-weight:700;font-family:'Space Grotesk',sans-serif;color:#fff}
+.metric-sub{font-size:12px;color:rgba(255,255,255,.3);margin-top:3px}
+.metric-red .metric-val{color:#EF9A9A}
+.metric-green .metric-val{color:#34D399}
+.metric-blue .metric-val{color:#93C5FD}
+.metric-amber .metric-val{color:#FCD34D}
+
+
+
+
+
+
+
+
+
+
+
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500;white-space:nowrap}
+.badge-high{background:rgba(239,68,68,.15);color:#FCA5A5;border:1px solid rgba(239,68,68,.2)}
+.badge-med{background:rgba(245,158,11,.12);color:#FCD34D;border:1px solid rgba(245,158,11,.2)}
+.badge-low{background:rgba(16,185,129,.12);color:#34D399;border:1px solid rgba(16,185,129,.2)}
+.badge-ok{background:rgba(16,185,129,.12);color:#34D399;border:1px solid rgba(16,185,129,.2)}
+.badge-busy{background:rgba(245,158,11,.12);color:#FCD34D;border:1px solid rgba(245,158,11,.2)}
+.badge-info{background:rgba(59,130,246,.12);color:#93C5FD;border:1px solid rgba(59,130,246,.2)}
+.badge-gray{background:rgba(255,255,255,.05);color:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.08)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11px;font-weight:600;color:rgba(255,255,255,.3);padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.06);text-transform:uppercase;letter-spacing:.05em}
+td{padding:13px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:rgba(255,255,255,.75);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+/* STATUS ROWS */
+.srow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:14px}
+.srow:last-child{border-bottom:none}
+.sdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sdot-green{background:#10B981}
+.sdot-amber{background:#F59E0B;animation:pulse 2s infinite}
+.srow-name{flex:1;color:rgba(255,255,255,.75)}
+.srow-status{font-size:12px;color:rgba(255,255,255,.35)}
+
+/* PROGRESS */
+.pbar{height:6px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden}
+.pbar-fill{height:100%;background:#E53935;border-radius:3px}
+
+/* FORMS */
+.field{margin-bottom:1rem}
+.field label{display:block;font-size:13px;font-weight:500;color:rgba(255,255,255,.6);margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:10px 13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;color:#fff;outline:none;transition:border .15s}
+.field input::placeholder,.field textarea::placeholder{color:rgba(255,255,255,.25)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:rgba(229,57,53,.5);background:rgba(255,255,255,.08)}
+.field select option{background:#191932;color:#fff}
+.field textarea{height:90px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;border:none;transition:all .15s}
+.btn-primary{background:#E53935;color:#fff;width:100%}
+.btn-primary:hover{background:#B71C1C}
+.btn-primary:active{transform:scale(.98)}
+.btn-ghost{background:rgba(255,255,255,.06);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.1)}
+.btn-ghost:hover{background:rgba(255,255,255,.1);color:#fff}
+
+/* RESULT */
+.result-panel{display:none;background:#191932;border:1px solid rgba(52,211,153,.2);border-radius:14px;padding:1.5rem;margin-top:1.25rem}
+.result-title{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;color:#34D399;margin-bottom:.25rem}
+.result-caseid{font-size:13px;color:rgba(255,255,255,.35);margin-bottom:1.25rem}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.result-item{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:9px;padding:12px}
+.result-item-label{font-size:11px;color:rgba(255,255,255,.3);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.result-item-val{font-size:14px;font-weight:500;color:#fff}
+.explain-box{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:9px;padding:1rem;font-size:13px;color:#93C5FD;line-height:1.7}
+.explain-label{font-weight:700;margin-bottom:5px;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.eta-circle{width:70px;height:70px;border-radius:50%;border:2px solid #E53935;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(229,57,53,.1);flex-shrink:0}
+.eta-num{font-size:22px;font-weight:700;font-family:'Space Grotesk',sans-serif;color:#EF9A9A;line-height:1}
+.eta-unit{font-size:10px;color:#EF9A9A}
+
+/* STEPS */
+.steps{display:flex;flex-direction:column}
+.step{display:flex;align-items:flex-start;gap:14px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.step:last-child{border-bottom:none}
+.step-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;transition:all .3s;font-family:'Space Grotesk',sans-serif}
+.step-num.wait{background:rgba(255,255,255,.06);color:rgba(255,255,255,.25)}
+.step-num.go{background:rgba(59,130,246,.2);color:#93C5FD}
+.step-num.done{background:rgba(16,185,129,.2);color:#34D399}
+.step-title{font-size:13.5px;font-weight:500;color:#fff}
+.step-sub{font-size:12px;color:rgba(255,255,255,.35);margin-top:2px}
+#processing-box{display:none;margin-bottom:1.25rem}
+
+/* MISC */
+.tag-icu{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:500;background:rgba(59,130,246,.12);color:#93C5FD;border:1px solid rgba(59,130,246,.2)}
+.tag-trauma{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:500;background:rgba(239,68,68,.12);color:#FCA5A5;border:1px solid rgba(239,68,68,.2)}
+.tag-no{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:500;background:rgba(255,255,255,.05);color:rgba(255,255,255,.25)}
+/* GPS + SOS */
+.location-row{
+  display:flex;
+  gap:10px;
+  align-items:center;
+}
+
+.gps-btn{
+  background:#E53935;
+  color:#fff;
+  border:none;
+  padding:10px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  transition:.2s;
+  font-size:13px;
+  font-weight:600;
+}
+
+.gps-btn:hover{
+  opacity:.9;
+}
+
+.gps-status{
+  margin-top:6px;
+  color:rgba(255,255,255,.5);
+  font-size:12px;
+}
+
+/* SOS BUTTON */
+.sos-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+
+  width:100%;
+  margin-top:14px;
+
+  background:linear-gradient(135deg,#DC2626,#B91C1C);
+  color:#fff;
+
+  border:none;
+  outline:none;
+
+  padding:14px 18px;
+
+  border-radius:12px;
+
+  cursor:pointer;
+
+  font-weight:700;
+  font-size:15px;
+  letter-spacing:.3px;
+
+  transition:all .2s ease;
+
+  box-shadow:0 4px 14px rgba(220,38,38,.35);
+}
+
+.sos-btn:hover{
+  transform:translateY(-2px);
+  background:linear-gradient(135deg,#EF4444,#B91C1C);
+  box-shadow:0 8px 20px rgba(220,38,38,.45);
+}
+
+.sos-btn:active{
+  transform:scale(.98);
+}
+</style>
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+    </div>
+    <div class="sidebar-logo-title">CareBridge AI</div>
+    <div class="sidebar-logo-sub">Emergency Response</div>
+  </div>
+
+  {% block sidebar_nav %}{% endblock %}
+
+  <div class="sidebar-bottom">
+    <div class="user-pill">
+      <div class="user-avatar">{{ request.user.username|first|upper }}</div>
+      <div>
+        <div class="user-name">{{ request.user.username }}</div>
+        <div class="user-role">{% block user_role %}Patient{% endblock %}</div>
+      </div>
+    </div>
+    <a href="{% url 'logout' %}" class="logout-btn">← Sign out</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title">{% block page_title %}{% endblock %}</div>
+      <div class="page-sub">{% block page_sub %}{% endblock %}</div>
+    </div>
+    <div class="status-pill"><div class="status-dot"></div>System online</div>
+  </div>
+  <div class="content">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+<!-- AI FLOAT BUTTON -->
+
+<div id="aiButton" onclick="openChatbot()" style="
+position:fixed;
+bottom:25px;
+right:25px;
+width:65px;
+height:65px;
+background:linear-gradient(135deg,#E53935,#ff6b6b);
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+box-shadow:0 8px 25px rgba(229,57,53,0.5);
+z-index:100;
+transition:0.3s;
+">
+
+    <svg width="32" height="32" viewBox="0 0 24 24"
+    fill="none" stroke="white" stroke-width="2.2"
+    stroke-linecap="round" stroke-linejoin="round">
+
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+
+    </svg>
+
+</div>
+
+
+<!-- CHAT POPUP -->
+
+<div id="chatPopup" style="
+display:none;
+position:fixed;
+bottom:100px;
+right:25px;
+width:360px;
+height:520px;
+background:#111827;
+border-radius:22px;
+overflow:hidden;
+box-shadow:0 10px 40px rgba(0,0,0,0.5);
+z-index:100;
+flex-direction:column;
+">
+
+    <!-- HEADER -->
+
+    <div style="
+    background:linear-gradient(135deg,#E53935,#ff6b6b);
+    padding:18px;
+    color:white;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    ">
+
+        <div>
+            <div style="font-weight:bold;font-size:18px;">
+                CareBridge AI
+            </div>
+
+            <div style="font-size:12px;opacity:0.8;">
+                Online Health Assistant
+            </div>
+        </div>
+
+        <button onclick="closeChatbot()" style="
+        background:none;
+        border:none;
+        color:white;
+        font-size:24px;
+        cursor:pointer;
+        ">
+        ×
+        </button>
+
+    </div>
+
+
+    <!-- CHAT AREA -->
+
+    <div id="chatBox" style="
+    flex:1;
+    overflow-y:auto;
+    padding:15px;
+    color:white;
+    background:#1e293b;
+    ">
+
+        <div style="
+        background:#E53935;
+        padding:12px;
+        border-radius:14px;
+        width:fit-content;
+        margin-bottom:15px;
+        max-width:80%;
+        ">
+        Hello 👋 Ask me any health related question.
+        </div>
+
+    </div>
+
+
+    <!-- INPUT AREA -->
+
+    <div style="
+    display:flex;
+    gap:10px;
+    padding:15px;
+    background:#111827;
+    ">
+
+        <input
+        type="text"
+        id="msg"
+        placeholder="Type message..."
+        style="
+        flex:1;
+        padding:14px;
+        border:none;
+        border-radius:14px;
+        outline:none;
+        background:#374151;
+        color:white;
+        font-size:14px;
+        "
+        >
+
+        <button
+        onclick="sendMessage()"
+        style="
+        background:#E53935;
+        border:none;
+        color:white;
+        padding:0 20px;
+        border-radius:14px;
+        cursor:pointer;
+        font-weight:bold;
+        ">
+        Send
+        </button>
+
+    </div>
+
+</div>
+
+
+
+<script>
+
+function openChatbot(){
+
+    document.getElementById("chatPopup").style.display = "flex";
+
+}
+
+function closeChatbot(){
+
+    document.getElementById("chatPopup").style.display = "none";
+
+}
+
+
+async function sendMessage(){
+
+    let msgInput = document.getElementById("msg");
+
+    let message = msgInput.value;
+
+    if(message.trim() === "") return;
+
+    let chatBox = document.getElementById("chatBox");
+
+    // USER MESSAGE
+
+    chatBox.innerHTML += `
+    
+    <div style="
+    text-align:right;
+    margin-bottom:15px;
+    ">
+
+        <div style="
+        display:inline-block;
+        background:#2563eb;
+        padding:12px;
+        border-radius:14px;
+        max-width:80%;
+        color:white;
+        ">
+
+        ${message}
+
+        </div>
+
+    </div>
+    
+    `;
+
+    msgInput.value = "";
+
+
+
+    // FETCH BOT REPLY
+
+    let response = await fetch("/chatbot/", {
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+            message:message
+        })
+
+    });
+
+    let data = await response.json();
+
+
+
+    // BOT MESSAGE
+
+    chatBox.innerHTML += `
+    
+    <div style="
+    margin-bottom:15px;
+    ">
+
+        <div style="
+        display:inline-block;
+        background:#E53935;
+        padding:12px;
+        border-radius:14px;
+        max-width:80%;
+        color:white;
+        ">
+
+        ${data.reply}
+
+        </div>
+
+    </div>
+    
+    `;
+
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+}
+
+</script>
+</body>
+</html>
